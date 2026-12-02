@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="robots" content="noindex">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NeuralSearch · Biomedical</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #fbfbfa; }
+    @media (prefers-color-scheme: dark) { html, body { background: #15181c; } }
+    iframe { display: block; width: 100%; height: 100%; border: 0; }
+  </style>
+</head>
+<body>
+  <!-- The biomedical NeuralSearch page, unchanged and served from the neuralsearch-health Cloud Run service. -->
+  <iframe id="med" title="NeuralSearch Biomedical" src="https://neuralsearch-health-1073285127186.us-central1.run.app/biomedical"></iframe>
+  <script>
+    // A shared link /med/?q=... asks that question in the framed page.
+    const shared = new URLSearchParams(location.search).get('q');
+    if (shared) document.getElementById('med').src = 'https://neuralsearch-health-1073285127186.us-central1.run.app/biomedical?q=' + encodeURIComponent(shared.slice(0, 400));
+  </script>
+</body>
+</html>
