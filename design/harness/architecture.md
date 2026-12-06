@@ -1,6 +1,6 @@
 # NeuralWeb architecture: the harness owns the workflow
 
-*2026-11-16. Covers three systems: Neural DB (`neuraldb`, NeuralKG2), the NLWeb samples
+*2026-11-16. Covers three systems: Neural DB (`neuraldb`, NeuralKG2), the NeuralWeb samples
 (`nlweb`, nlweb-samples) and QDFeeds (`qdfeeds`). Numbers come from each repository's
 `docs/life-of-a-query.md` (2026-10-09) unless dated otherwise. The detailed target design for
 Neural DB is `neuraldb/docs/architecture.md`; this document is the common approach across all three.*
@@ -28,7 +28,7 @@ Following `neuraldb/docs/architecture.md` §6, every model call is one of these:
 | Tier | Output | Examples |
 |---|---|---|
 | 0 | none (code) | retrieval, BM25 and vector scores, plans, HTTP requests, arithmetic, sorting, rendering |
-| 1 | a label or score for one item | QDFeeds and NLWeb relevance (strong / relevant / exclude) |
+| 1 | a label or score for one item | QDFeeds and NeuralWeb samples relevance (strong / relevant / exclude) |
 | 2 | one choice from a known set | Neural DB place, document, dimension and pair choices; yes/no condition checks |
 | 3 | structured output with new text | query understanding, follow-up rewriting, query expansion, recipe triage |
 | 4 | prose | result descriptions, summaries, answers |
@@ -53,7 +53,7 @@ organizations or current versus retired concepts.
 - **Budget per run:** at most 20 model calls, $1.00 and 90 s of model time.
 - **Measured (2026-10-09):** median 9.6 to 19 s per question, mean under one cent.
 
-### NLWeb samples (natural-language search over recipes, reviews, movies, trails, homes)
+### NeuralWeb samples (natural-language search over recipes, reviews, movies, trails, homes)
 
 - **The harness:** an optional follow-up rewrite (tier 3) and recipe triage (tier 3). Then
   BM25F plus vector retrieval of about 40 candidates (tier 0), and relevance ranking in 3 parallel
@@ -107,14 +107,14 @@ organizations or current versus retired concepts.
   in two runs. Evaluate on three runs per question and report stable, flaky and consistently-wrong
   questions separately (`neuraldb/docs/architecture.md` §10).
 - **Retrieval by meaning alone misses rare names.** One vector per article captures what it is
-  mostly about, so a question about two people lands nearer the bigger story. NLWeb already
+  mostly about, so a question about two people lands nearer the bigger story. The NeuralWeb samples already
   combines BM25 with vectors. QDFeeds needs the same.
 - **Fixed cutoffs belong to code, and code can lift them.** Judging until enough qualify, with a
   ceiling, keeps the worst-case cost known without dropping answers just past an arbitrary line.
-- **Silent failure is the real danger.** NLWeb shows "No matching results found" when a ranking
+- **Silent failure is the real danger.** The NeuralWeb samples show "No matching results found" when a ranking
   batch fails, so a broken answer looks like an empty one. Each harness must distinguish no data,
   unsupported, ambiguous and provider failure. Neural DB's receipts and QDFeeds' 503 do this;
-  NLWeb does not yet.
+  the samples do not yet.
 
 ## 6. Rules that hold in all three
 
@@ -131,5 +131,5 @@ organizations or current versus retired concepts.
 | System | Repository | Detailed docs |
 |---|---|---|
 | Neural DB | `neuraldb` (NeuralWeb-dev/neural-db) | `docs/architecture.md` (target design), `docs/life-of-a-query.md`, `docs/pipeline.md` |
-| NLWeb samples | `nlweb` (rvguha/nlweb-samples) | `docs/life-of-a-query.md` |
+| NeuralWeb samples | `nlweb` (rvguha/nlweb-samples) | `docs/life-of-a-query.md` |
 | QDFeeds | `qdfeeds` (NeuralWeb-dev/qdfeeds) | `docs/architecture.md`, `docs/life-of-a-query.md` |

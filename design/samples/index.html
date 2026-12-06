@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Life of a query: the NLWeb samples</title>
+<title>Life of a query: the NeuralWeb samples</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Newsreader:wght@500;600&display=swap">
 <style>
 :root { color-scheme: light dark; --bg:#f6f7fb; --surface:#fff; --ink:#1d2433; --muted:#52607d; --accent:#2f54c4; --line:#d9dee7; --code:#eef1f7;
@@ -35,11 +35,11 @@ em { color:var(--muted); } li { margin:.25em 0; }
 </head>
 <body>
 <div class="wrap">
-<nav class="top"><a href="/design/">Design documents</a> <a href="/design/neural-db/">Neural DB</a> <a href="/design/ard/">ARD finder</a> <a href="/design/qdrss/">Query-defined feeds</a> <span class="here">NLWeb samples</span></nav>
-<h1>Life of a query: the NLWeb samples</h1>
+<nav class="top"><a href="/design/">Design documents</a> <a href="/design/neural-db/">Neural DB</a> <a href="/design/ard/">ARD finder</a> <a href="/design/qdrss/">Query-defined feeds</a> <span class="here">NeuralWeb samples</span></nav>
+<h1>Life of a query: the NeuralWeb samples</h1>
 <p><em>Design document, 2026-10-30 (first written 2026-10-09). Covers the <code>nlweb-samples</code> repository (main <code>d451cb0</code>, 2026-10-29) as deployed to five Cloud Run services, all running image <code>nlweb-samples:20261030-172716</code> built from <code>d451cb0</code> (revisions <code>nlweb-recipes-00037-cit</code>, <code>nlweb-reviews-00021-4gh</code>, <code>nlweb-movies-00019-st7</code>, <code>nlweb-trails-00019-9r7</code>, <code>nlweb-homes-00019-6jq</code>), and the static front end at <code>neuralweb.dev/samples/</code>. Paths are relative to the repo root; line references are into that revision. Sibling documents: <a href="/design/ard/">ARD</a>, <a href="/design/neural-db/">NeuralKG2</a>, <a href="/design/qdrss/">QDFeeds</a>.</em></p>
 <h2>0. How to read this</h2>
-<p>The NLWeb samples let a person <strong>ask for things in natural language</strong> (a robot vacuum for two cats and a long-haired dog; a showstopper Thanksgiving main that is vegan and gluten-free; a 4-bedroom house with a pool) and get back a list of real items, each with a one-sentence reason, optionally with a short written summary. There are five datasets, each its own service:</p>
+<p>The NeuralWeb samples let a person <strong>ask for things in natural language</strong> (a robot vacuum for two cats and a long-haired dog; a showstopper Thanksgiving main that is vegan and gluten-free; a 4-bedroom house with a pool) and get back a list of real items, each with a one-sentence reason, optionally with a short written summary. There are five datasets, each its own service:</p>
 <div class="tablewrap"><table>
 <thead>
 <tr>
@@ -77,7 +77,7 @@ em { color:var(--muted); } li { margin:.25em 0; }
 </tbody>
 </table></div>
 <p>The five counts sum to 73,736, matching <code>src/askhub/corpus/.manifest.json</code> (snapshot <code>58d55061fe9b</code>, built 2026-10-02).</p>
-<p><strong>What "NLWeb" means here.</strong> This is not Microsoft's NLWeb codebase. The server is a Python/Starlette app (package <code>askhub</code>, console script <code>ask-samples</code>) that the README describes as <code>ask-hf-hub</code> "with the corpus swapped" (<code>README.md:28-30</code>; the parent repo <code>rvguha/HFNLW</code> is not on the VM). It is NLWeb-compatible <strong>by protocol</strong>: the <code>/ask</code> and <code>/mcp</code> endpoints and the server-sent-event message types (<code>begin-nlweb-response</code>, <code>nlws</code>, <code>end-nlweb-response</code>) follow NLWeb (<code>pipeline.py:67,309,315</code>; <code>models.py:134-150</code>).</p>
+<p><strong>What the server is.</strong> The server is a Python/Starlette app (package <code>askhub</code>, console script <code>ask-samples</code>) that the README describes as <code>ask-hf-hub</code> "with the corpus swapped" (<code>README.md:28-30</code>; the parent repo <code>rvguha/HFNLW</code> is not on the VM). It speaks an open conversational-search protocol: the <code>/ask</code> and <code>/mcp</code> endpoints and the server-sent-event message types (<code>begin-nlweb-response</code>, <code>nlws</code>, <code>end-nlweb-response</code>) follow that protocol (<code>pipeline.py:67,309,315</code>; <code>models.py:134-150</code>).</p>
 <h3>Words used throughout</h3>
 <ul>
 <li><strong>Site / kind</strong>: one of the five datasets. A request names the one to search (<code>site=recipes</code>).</li>

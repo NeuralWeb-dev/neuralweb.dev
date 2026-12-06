@@ -21,7 +21,7 @@ DOCS = [  # slug, short name, who it is for, markdown repo path as written insid
      "ard-finder/docs/life-of-a-query.md"),
     ("qdrss", "Query-defined feeds", "A standing interest becomes an RSS feed of matching episodes and transcript passages.",
      "rssnlweb/docs/life-of-a-query.md"),
-    ("nlweb", "NLWeb samples", "Natural-language search over recipes, movies, reviews, trails and homes.",
+    ("samples", "NeuralWeb samples", "Natural-language search over recipes, movies, reviews, trails and homes.",
      "nlweb-samples/docs/life-of-a-query.md"),
 ]
 LINKS = {path: f"/design/{slug}/" for slug, _, _, path in DOCS}
@@ -78,7 +78,7 @@ def nav(current):
 
 
 NAMES = {"NeuralKG2/docs/life-of-a-query.md": "NeuralKG2", "ard-finder/docs/life-of-a-query.md": "ARD",
-         "rssnlweb/docs/life-of-a-query.md": "QDFeeds", "nlweb-samples/docs/life-of-a-query.md": "NLWeb samples"}
+         "rssnlweb/docs/life-of-a-query.md": "QDFeeds", "nlweb-samples/docs/life-of-a-query.md": "NeuralWeb samples"}
 
 
 def convert(text):
