@@ -8,6 +8,7 @@ GREEN, GREEN_BG = "#15803d", "#f0fdf4"
 AMBER, AMBER_BG = "#b45309", "#fffbeb"
 GRAY_BG = "#f9fafb"
 FONT = "DejaVu Sans, Liberation Sans, sans-serif"
+MONO = "DejaVu Sans Mono, Liberation Mono, monospace"
 
 
 def esc(t):
@@ -119,9 +120,68 @@ def ranking():
     return svg(W, H, "".join(b))
 
 
+def code(x, y, lines, size=12.5, lh=19):
+    """Monospaced lines; a line is a string or a list of (text, color) pieces."""
+    out = []
+    for i, line in enumerate(lines):
+        pieces = [(line, INK)] if isinstance(line, str) else line
+        spans = "".join(f'<tspan fill="{c}">{esc(t)}</tspan>' for t, c in pieces)
+        out.append(f'<text x="{x}" y="{y + i * lh}" font-family="{MONO}" font-size="{size}" xml:space="preserve">{spans}</text>')
+    return "".join(out)
+
+
+def configuration():
+    """Example federation configuration: a Banyan instance behind the firewall serves its own catalog and names two upstream
+    registries; one search returns entries from all three, each with its source."""
+    W, H = 1000, 640
+    K, S, N = BLUE, GREEN, MUTED            # keys, strings, punctuation
+    cfg = [
+        [("# Your Banyan instance, behind the firewall", N)],
+        [("ARD_CATALOGS", K), ("=sales=/data/okf/sales", INK)],
+        [("ARD_UPSTREAMS", K), ("='[", INK)],
+        [('  {"identifier": ', N), ('"urn:ard:neuralweb:banyan"', S), (",", N)],
+        [('   "displayName": ', N), ('"Banyan open instance"', S), (",", N)],
+        [('   "url": ', N), ('"https://ard.neuralweb.dev/search"', S), (",", N)],
+        [('   "timeout": ', N), ("10", INK), ("},", N)],
+        [('  {"identifier": ', N), ('"urn:ard:example:marketplace"', S), (",", N)],
+        [('   "displayName": ', N), ('"Data marketplace"', S), (",", N)],
+        [('   "url": ', N), ('"https://ard.market.example/search"', S), (",", N)],
+        [('   "credentialEnv": ', N), ('"MARKET_ARD_TOKEN"', S), ("}", N)],
+        [("]'", INK)],
+    ]
+    resp = [
+        [("POST /search", K), (' {"query": {"text":', N)],
+        [('  "store sales vs. local spending"}}', S)],
+        [("→ results, best first:", N)],
+        [('  sales by store       ', INK), ("source: local", AMBER)],
+        [('  spending by ZIP      ', INK), ("source: marketplace", AMBER)],
+        [('  median income (ACS)  ', INK), ("source: banyan", AMBER)],
+        [('  federation.upstreams: ', N), ("banyan ok, marketplace ok", GREEN)],
+    ]
+    b = [f'<rect x="20" y="20" width="560" height="600" rx="14" fill="{GRAY_BG}" stroke="{LINE}" stroke-width="1.4" '
+         f'stroke-dasharray="7 5"/>',
+         text(40, 48, "1. Configure: one catalog of your own, two upstream registries", 13.5, INK, "start", "700"),
+         f'<rect x="40" y="64" width="520" height="252" rx="8" fill="#ffffff" stroke="{LINE}"/>',
+         code(54, 90, cfg, 12.2, 19),
+         text(40, 352, "2. Search once: the instance asks both upstreams at the same time,", 13.5, INK, "start", "700"),
+         text(40, 372, "scores their entries with its own re-ranker and merges them", 13.5, INK, "start", "700"),
+         f'<rect x="40" y="388" width="520" height="160" rx="8" fill="#ffffff" stroke="{LINE}"/>',
+         code(54, 414, resp, 12.2, 20),
+         text(40, 576, "Each upstream is asked with federation: none, so a search crosses one", 12, MUTED, "start"),
+         text(40, 594, "boundary at most; only its own configured token is ever sent to it.", 12, MUTED, "start"),
+         box(640, 60, 330, 100, "Your catalog: sales", ["OKF for your warehouse tables,", "served by this instance"],
+             GREEN, GREEN_BG, line_size=12),
+         box(640, 270, 330, 100, "Banyan open instance", ["ard.neuralweb.dev:", "125,000+ public variables"], line_size=12),
+         box(640, 480, 330, 100, "Data marketplace ARD", ["consumer spending by ZIP code;", "needs MARKET_ARD_TOKEN"],
+             AMBER, AMBER_BG, line_size=12),
+         # each arrow leaves the configuration line that names its registry
+         path("M 560 104 L 638 108", GREEN), path("M 560 176 L 638 314", BLUE), path("M 560 252 L 638 522", AMBER)]
+    return svg(W, H, "".join(b))
+
+
 if __name__ == "__main__":
     out = sys.argv[1]
-    for name, make in (("federation", federation), ("discovery", discovery), ("ranking", ranking)):
+    for name, make in (("federation", federation), ("discovery", discovery), ("ranking", ranking), ("configuration", configuration)):
         s = make()
         open(f"{out}/banyan-{name}.svg", "w").write(s)
         cairosvg.svg2png(bytestring=s.encode(), write_to=f"{out}/banyan-{name}.png", scale=2)
