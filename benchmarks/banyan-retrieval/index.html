@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Banyan retrieval benchmark</title>
+<meta name="description" content="500 search queries over 125,000 public data tables, 18 re-ranker setups, and 7,753 (query, table) pairs graded by three judge models.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root { --bg:#fbfaf7; --panel:#f3f1ea; --ink:#1c1b18; --muted:#6b675d; --rule:#e2ded3; --accent:#2f5d50; --accent-soft:#e4ece8;
+  --serif:"Newsreader",Georgia,serif; --sans:"Inter",system-ui,-apple-system,sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#151614; --panel:#1c1e1b; --ink:#e9e7e1; --muted:#9a978d; --rule:#2e302c; --accent:#8cc4b0; --accent-soft:#233029; } }
+:root[data-theme="dark"] { --bg:#151614; --panel:#1c1e1b; --ink:#e9e7e1; --muted:#9a978d; --rule:#2e302c; --accent:#8cc4b0; --accent-soft:#233029; }
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 var(--sans); }
+main { max-width:960px; margin:0 auto; padding:40px 16px 72px; }
+a { color:var(--accent); }
+.crumb { font-size:.9rem; color:var(--muted); }
+.crumb a { color:inherit; }
+h1 { font:500 clamp(2rem,5vw,2.7rem)/1.1 var(--serif); margin:12px 0 8px; letter-spacing:-.01em; }
+h2 { font:500 1.5rem/1.2 var(--serif); margin:40px 0 8px; }
+.lede { font:400 1.2rem/1.5 var(--serif); color:var(--muted); max-width:62ch; margin:0; }
+p, li { max-width:70ch; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:28px 0; }
+.tile { background:var(--panel); border:1px solid var(--rule); border-radius:8px; padding:14px 16px; }
+.tile b { display:block; font:500 1.9rem/1.1 var(--serif); font-variant-numeric:tabular-nums; }
+.tile span { color:var(--muted); font-size:.85rem; }
+.get { display:flex; flex-wrap:wrap; gap:10px; margin:8px 0 0; }
+.get a { display:inline-block; padding:9px 14px; border-radius:6px; border:1px solid var(--rule); background:var(--panel); text-decoration:none; color:var(--ink); font-weight:500; }
+.get a.primary { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+.scroll { overflow-x:auto; border:1px solid var(--rule); border-radius:8px; margin-top:12px; }
+table { border-collapse:collapse; width:100%; font-size:.92rem; font-variant-numeric:tabular-nums; }
+th, td { padding:8px 12px; text-align:right; border-bottom:1px solid var(--rule); white-space:nowrap; }
+th[scope=row], thead th:first-child { text-align:left; font-weight:500; }
+thead th { font-weight:600; background:var(--panel); position:sticky; top:0; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom:0; }
+code { font-size:.9em; background:var(--panel); padding:1px 5px; border-radius:4px; }
+.note { color:var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+<main>
+<div class="crumb"><a href="/">NeuralWeb</a> · <a href="https://ard.neuralweb.dev">ARD + OKF</a> · Benchmark</div>
+<h1>Banyan retrieval benchmark</h1>
+<p class="lede">500 search queries over about 125,000 public data tables, the tables 18 re-ranker setups returned for each, and a grade for every (query, table) pair from three judge models.</p>
+<div class="get">
+  <a class="primary" href="banyan-retrieval-benchmark.zip" download>Download (zip, 1.6 MB)</a>
+  <a href="https://huggingface.co/datasets/rvguha/banyan-retrieval-benchmark">Hugging Face dataset</a>
+  <a href="https://github.com/NeuralWeb-dev/ard-finder">Code</a>
+</div>
+<div class="tiles">
+  <div class="tile"><b>500</b><span>queries, 212 of them written to be hard</span></div>
+  <div class="tile"><b>18</b><span>re-ranker setups</span></div>
+  <div class="tile"><b>7,753</b><span>(query, table) pairs graded</span></div>
+  <div class="tile"><b>3</b><span>judges; same grade on 86% of pairs</span></div>
+</div>
+
+<h2>What it measures</h2>
+<p><a href="https://ard.neuralweb.dev">Banyan</a> finds data in two stages: an embedding search proposes candidate tables, and a re-ranker decides which of them answer the query. This benchmark measures the second stage. Each setup searched the same catalog with the same 500 queries, returning up to 10 tables.</p>
+<ul>
+  <li><b>288 queries</b> from earlier evaluation sets: biomedical, climate, biosphere, disasters, CMS and Open Payments data, and Data Commons statistical variables.</li>
+  <li><b>212 hard queries</b>, each written against one table chosen at random, to be confused with the eight tables an embedding search places next to it: a word with two senses, the wrong geographic level, a sibling measure, jargon, a population, a kind of time series, an unstated measure. A query was kept only if a judge agreed its table answers it. No re-ranker ran while they were written or chosen.</li>
+</ul>
+<p>Claude Sonnet 5.5, Gemini 4 Argon and GPT-5.6 Sol graded each returned table separately, seeing only the query and the table's description: 2 if it answers the query (as a person searching would judge it: once filtered to the asked-for place, or a standard equivalent of the measure), 1 if related, 0 if not. A table's grade is the majority of the three.</p>
+
+<h2>Results</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Ranker</th><th>Precision</th><th>Recall</th><th>Top result correct</th><th>Top correct, hard set</th><th>Median latency</th><th>Cost / 1,000</th></tr></thead>
+<tbody>
+<tr><th scope=row>Vector search (no re-ranker)</th><td>0.24</td><td>0.76</td><td>0.71</td><td>0.50</td><td>0.55 s</td><td>&lt;$0.01</td></tr>
+<tr><th scope=row>Jev</th><td>0.78</td><td>0.78</td><td>0.91</td><td>0.82</td><td>0.70 s</td><td>$0.66</td></tr>
+<tr><th scope=row>gpt-oss-20b</th><td>0.49</td><td>0.82</td><td>0.85</td><td>0.68</td><td>1.40 s</td><td>$1.14</td></tr>
+<tr><th scope=row>gpt-oss-120b</th><td>0.62</td><td>0.83</td><td>0.91</td><td>0.81</td><td>1.39 s</td><td>$2.92</td></tr>
+<tr><th scope=row>Gemma 4 31B</th><td>0.64</td><td>0.86</td><td>0.92</td><td>0.86</td><td>4.29 s</td><td>$1.72</td></tr>
+<tr><th scope=row>Qwen 3.8 27B</th><td>0.67</td><td>0.86</td><td>0.94</td><td>0.86</td><td>2.43 s</td><td>$6.17</td></tr>
+<tr><th scope=row>DeepSeek V4.1 Flash</th><td>0.54</td><td>0.88</td><td>0.93</td><td>0.85</td><td>3.97 s</td><td>$2.78</td></tr>
+<tr><th scope=row>Inkling 2 Mini</th><td>0.66</td><td>0.85</td><td>0.94</td><td>0.87</td><td>2.10 s</td><td>$1.54</td></tr>
+<tr><th scope=row>Inkling 2 Small</th><td>0.69</td><td>0.86</td><td>0.95</td><td>0.89</td><td>2.44 s</td><td>$2.70</td></tr>
+<tr><th scope=row>Gemma 4 26B</th><td>0.58</td><td>0.86</td><td>0.91</td><td>0.81</td><td>5.64 s</td><td>$1.79</td></tr>
+<tr><th scope=row>Clef-2</th><td>0.50</td><td>0.90</td><td>0.90</td><td>0.80</td><td>1.26 s</td><td>$3.64</td></tr>
+<tr><th scope=row>Clef-Flash</th><td>0.79</td><td>0.70</td><td>0.85</td><td>0.71</td><td>0.98 s</td><td>$0.87</td></tr>
+<tr><th scope=row>gpt-oss-20b, fit labels</th><td>0.63</td><td>0.77</td><td>0.85</td><td>0.68</td><td>1.59 s</td><td>$1.22</td></tr>
+<tr><th scope=row>gpt-oss-120b, fit labels</th><td>0.79</td><td>0.76</td><td>0.91</td><td>0.80</td><td>1.25 s</td><td>$3.13</td></tr>
+<tr><th scope=row>Gemma 4 31B, fit labels</th><td>0.70</td><td>0.84</td><td>0.92</td><td>0.83</td><td>4.72 s</td><td>$1.55</td></tr>
+<tr><th scope=row>Gemma 4 26B, fit labels</th><td>0.78</td><td>0.80</td><td>0.91</td><td>0.82</td><td>8.83 s</td><td>$3.39</td></tr>
+<tr><th scope=row>gpt-oss-20b, fit labels, medium reasoning</th><td>0.84</td><td>0.72</td><td>0.92</td><td>0.82</td><td>2.18 s</td><td>$1.97</td></tr>
+<tr><th scope=row>gpt-oss-120b, fit labels, medium reasoning</th><td>0.79</td><td>0.78</td><td>0.91</td><td>0.82</td><td>1.70 s</td><td>$4.50</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Precision: per query, correct tables returned / tables returned. Recall: correct tables returned / every correct table any ranker found (pooled, so it overstates true recall). Top result correct: the first table is correct. "Fit labels" asks the chat model to label each table answers, variant, related or no instead of scoring it. Jev, Clef-2 and Clef-Flash are decision models. Latency is per search on one local instance; Gemma 4's providers were slow during these runs.</p>
+
+<h2>Files</h2>
+<p><code>queries.jsonl</code> the queries and their answer keys · <code>tables.jsonl</code> every returned table's description · <code>judgments.jsonl</code> each pair's majority grade and every judge's grade and reason · <code>runs/</code> each setup's results per query · <code>results.csv</code>, <code>results_by_set.csv</code>, <code>scores.json</code> the scores. Licensed CC BY 4.0. The README in the bundle describes every field.</p>
+</main>
+</body>
+</html>
