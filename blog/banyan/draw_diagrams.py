@@ -133,10 +133,12 @@ def code(x, y, lines, size=12.5, lh=19):
 def configuration():
     """Example federation configuration: a Banyan instance behind the firewall serves its own catalog and names two upstream
     registries; one search returns entries from all three, each with its source."""
-    W, H = 1000, 640
+    W, H = 1000, 680
     K, S, N = BLUE, GREEN, MUTED            # keys, strings, punctuation
     cfg = [
         [("# Your Banyan instance, behind the firewall", N)],
+        [("AGENT_FINDER_SELF", K), ("=https://ard.internal.example/", INK)],
+        [("ARD_BUILTIN", K), ("=0", INK), ("   # only your catalog locally", N)],
         [("ARD_CATALOGS", K), ("=sales=/data/okf/sales", INK)],
         [("ARD_UPSTREAMS", K), ("='[", INK)],
         [('  {"identifier": ', N), ('"urn:ard:neuralweb:banyan"', S), (",", N)],
@@ -152,30 +154,30 @@ def configuration():
     resp = [
         [("POST /search", K), (' {"query": {"text":', N)],
         [('  "store sales vs. local spending"}}', S)],
-        [("→ results, best first:", N)],
-        [('  sales by store       ', INK), ("source: local", AMBER)],
-        [('  spending by ZIP      ', INK), ("source: marketplace", AMBER)],
-        [('  median income (ACS)  ', INK), ("source: banyan", AMBER)],
-        [('  federation.upstreams: ', N), ("banyan ok, marketplace ok", GREEN)],
+        [("→ results, best first, with source:", N)],
+        [('  sales by store      ', INK), ("ard.internal.example", AMBER)],
+        [('  spending by ZIP     ', INK), ("ard.market.example", AMBER)],
+        [('  median income (ACS) ', INK), ("ard.neuralweb.dev", AMBER)],
+        [('  federation.upstreams: ', N), ("both ok", GREEN)],
     ]
-    b = [f'<rect x="20" y="20" width="560" height="600" rx="14" fill="{GRAY_BG}" stroke="{LINE}" stroke-width="1.4" '
+    b = [f'<rect x="20" y="20" width="560" height="640" rx="14" fill="{GRAY_BG}" stroke="{LINE}" stroke-width="1.4" '
          f'stroke-dasharray="7 5"/>',
          text(40, 48, "1. Configure: one catalog of your own, two upstream registries", 13.5, INK, "start", "700"),
-         f'<rect x="40" y="64" width="520" height="252" rx="8" fill="#ffffff" stroke="{LINE}"/>',
+         f'<rect x="40" y="64" width="520" height="290" rx="8" fill="#ffffff" stroke="{LINE}"/>',
          code(54, 90, cfg, 12.2, 19),
-         text(40, 352, "2. Search once: the instance asks both upstreams at the same time,", 13.5, INK, "start", "700"),
-         text(40, 372, "scores their entries with its own re-ranker and merges them", 13.5, INK, "start", "700"),
-         f'<rect x="40" y="388" width="520" height="160" rx="8" fill="#ffffff" stroke="{LINE}"/>',
-         code(54, 414, resp, 12.2, 20),
-         text(40, 576, "Each upstream is asked with federation: none, so a search crosses one", 12, MUTED, "start"),
-         text(40, 594, "boundary at most; only its own configured token is ever sent to it.", 12, MUTED, "start"),
+         text(40, 390, "2. Search once: the instance asks both upstreams at the same time,", 13.5, INK, "start", "700"),
+         text(40, 410, "scores their entries with its own re-ranker and merges them", 13.5, INK, "start", "700"),
+         f'<rect x="40" y="426" width="520" height="160" rx="8" fill="#ffffff" stroke="{LINE}"/>',
+         code(54, 452, resp, 12.2, 20),
+         text(40, 614, "Each upstream is asked with federation: none, so a search crosses one", 12, MUTED, "start"),
+         text(40, 632, "boundary at most; only its own configured token is ever sent to it.", 12, MUTED, "start"),
          box(640, 60, 330, 100, "Your catalog: sales", ["OKF for your warehouse tables,", "served by this instance"],
              GREEN, GREEN_BG, line_size=12),
-         box(640, 270, 330, 100, "Banyan open instance", ["ard.neuralweb.dev:", "125,000+ public variables"], line_size=12),
-         box(640, 480, 330, 100, "Data marketplace ARD", ["consumer spending by ZIP code;", "needs MARKET_ARD_TOKEN"],
+         box(640, 280, 330, 100, "Banyan open instance", ["ard.neuralweb.dev:", "125,000+ public variables"], line_size=12),
+         box(640, 500, 330, 100, "Data marketplace ARD", ["consumer spending by ZIP code;", "needs MARKET_ARD_TOKEN"],
              AMBER, AMBER_BG, line_size=12),
          # each arrow leaves the configuration line that names its registry
-         path("M 560 104 L 638 108", GREEN), path("M 560 176 L 638 314", BLUE), path("M 560 252 L 638 522", AMBER)]
+         path("M 560 142 L 638 110", GREEN), path("M 560 214 L 638 330", BLUE), path("M 560 290 L 638 540", AMBER)]
     return svg(W, H, "".join(b))
 
 
