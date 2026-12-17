@@ -58,7 +58,7 @@ def federation():
              GREEN, GREEN_BG, line_size=12),
          box(570, 40, 400, 92, "Data sources", ["the marketplace's own API; api.census.gov,", "data.sec.gov, api.worldbank.org ..."],
              GREEN, GREEN_BG, line_size=12),
-         box(570, 210, 400, 92, "Banyan open instance", ["ard.neuralweb.dev: 125,000+ public variables",
+         box(570, 210, 400, 92, "Banyan open instance", ["banyan.neuralweb.dev: 125,000+ public variables",
                                                          "(Census, SEC, World Bank, Data Commons ...)"], line_size=12),
          box(570, 420, 400, 92, "Data marketplace ARD", ["consumer spending by ZIP code;", "OKF with access and licensing terms"],
              AMBER, AMBER_BG, line_size=12),
@@ -143,7 +143,7 @@ def configuration():
         [("ARD_UPSTREAMS", K), ("='[", INK)],
         [('  {"identifier": ', N), ('"urn:ard:neuralweb:banyan"', S), (",", N)],
         [('   "displayName": ', N), ('"Banyan open instance"', S), (",", N)],
-        [('   "url": ', N), ('"https://ard.neuralweb.dev/search"', S), (",", N)],
+        [('   "url": ', N), ('"https://banyan.neuralweb.dev/search"', S), (",", N)],
         [('   "timeout": ', N), ("10", INK), ("},", N)],
         [('  {"identifier": ', N), ('"urn:ard:example:marketplace"', S), (",", N)],
         [('   "displayName": ', N), ('"Data marketplace"', S), (",", N)],
@@ -157,7 +157,7 @@ def configuration():
         [("→ results, best first, with source:", N)],
         [('  sales by store      ', INK), ("ard.internal.example", AMBER)],
         [('  spending by ZIP     ', INK), ("ard.market.example", AMBER)],
-        [('  median income (ACS) ', INK), ("ard.neuralweb.dev", AMBER)],
+        [('  median income (ACS) ', INK), ("banyan.neuralweb.dev", AMBER)],
         [('  federation.upstreams: ', N), ("both ok", GREEN)],
     ]
     b = [f'<rect x="20" y="20" width="560" height="640" rx="14" fill="{GRAY_BG}" stroke="{LINE}" stroke-width="1.4" '
@@ -173,7 +173,7 @@ def configuration():
          text(40, 632, "boundary at most; only its own configured token is ever sent to it.", 12, MUTED, "start"),
          box(640, 60, 330, 100, "Your catalog: sales", ["OKF for your warehouse tables,", "served by this instance"],
              GREEN, GREEN_BG, line_size=12),
-         box(640, 280, 330, 100, "Banyan open instance", ["ard.neuralweb.dev:", "125,000+ public variables"], line_size=12),
+         box(640, 280, 330, 100, "Banyan open instance", ["banyan.neuralweb.dev:", "125,000+ public variables"], line_size=12),
          box(640, 500, 330, 100, "Data marketplace ARD", ["consumer spending by ZIP code;", "needs MARKET_ARD_TOKEN"],
              AMBER, AMBER_BG, line_size=12),
          # each arrow leaves the configuration line that names its registry
