@@ -137,7 +137,7 @@ def configuration():
     K, S, N = BLUE, GREEN, MUTED            # keys, strings, punctuation
     cfg = [
         [("# Your Banyan instance, behind the firewall", N)],
-        [("AGENT_FINDER_SELF", K), ("=https://ard.internal.example/", INK)],
+        [("BANYAN_SELF", K), ("=https://ard.internal.example/", INK)],
         [("ARD_BUILTIN", K), ("=0", INK), ("   # only your catalog locally", N)],
         [("ARD_CATALOGS", K), ("=sales=/data/okf/sales", INK)],
         [("ARD_UPSTREAMS", K), ("='[", INK)],
