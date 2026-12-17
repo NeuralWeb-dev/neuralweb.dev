@@ -44,7 +44,7 @@ code { font-size:.9em; background:var(--panel); padding:1px 5px; border-radius:4
 </head>
 <body>
 <main>
-<div class="crumb"><a href="/">NeuralWeb</a> · <a href="https://github.com/NeuralWeb-dev">GitHub</a> · <a href="https://ard.neuralweb.dev">Banyan</a> · Benchmark</div>
+<div class="crumb"><a href="/">NeuralWeb</a> · <a href="https://github.com/NeuralWeb-dev">GitHub</a> · <a href="https://banyan.neuralweb.dev">Banyan</a> · Benchmark</div>
 <h1>Banyan retrieval benchmark</h1>
 <p class="lede">500 search queries over about 125,000 public data tables, the tables 18 re-ranker setups returned for each, and a grade for every (query, table) pair from three judge models.</p>
 <div class="get">
@@ -61,7 +61,7 @@ code { font-size:.9em; background:var(--panel); padding:1px 5px; border-radius:4
 </div>
 
 <h2>What it measures</h2>
-<p><a href="https://ard.neuralweb.dev">Banyan</a> finds data in two stages: an embedding search proposes candidate tables, and a re-ranker decides which of them answer the query. This benchmark measures the second stage. Each setup searched the same catalog with the same 500 queries, returning up to 10 tables.</p>
+<p><a href="https://banyan.neuralweb.dev">Banyan</a> finds data in two stages: an embedding search proposes candidate tables, and a re-ranker decides which of them answer the query. This benchmark measures the second stage. Each setup searched the same catalog with the same 500 queries, returning up to 10 tables.</p>
 <ul>
   <li><b>288 queries</b> from earlier evaluation sets: biomedical, climate, biosphere, disasters, CMS and Open Payments data, and Data Commons statistical variables.</li>
   <li><b>212 hard queries</b>, each written against one table chosen at random, to be confused with the eight tables an embedding search places next to it: a word with two senses, the wrong geographic level, a sibling measure, jargon, a population, a kind of time series, an unstated measure. A query was kept only if a judge agreed its table answers it. No re-ranker ran while they were written or chosen.</li>
