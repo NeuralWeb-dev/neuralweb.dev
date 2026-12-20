@@ -57,7 +57,7 @@ b{font-weight:600}
 <div id="app" hidden>
 <p id="progress" role="status"></p>
 <div id="runs" role="group" aria-label="Experiment">
-<button data-run="qwen">Qwen4</button><button data-run="python">Qwen4 + Python</button><button data-run="lfm">LFM3 · In progress</button>
+<button data-run="qwen">Qwen4</button><button data-run="python">Qwen4 + Python</button><button hidden id="catalogs" data-run="catalogs">Catalog comparison</button><button data-run="lfm">LFM3 · In progress</button>
 </div>
 <div id="views" hidden><button id="combined">Keep baseline successes</button> <button id="measured">Python trials only</button></div>
 <section id="summary">
@@ -71,7 +71,7 @@ b{font-weight:600}
 <details id="method"><summary>How to read the scores</summary>
 <p>From 3,063 questions we removed 1,063 that both methods answered correctly, prioritizing frequent wording patterns and short runs. We kept the 1,745 fully scored pairs and set aside 255 interruptions or unresolved grades. Each replacement is a new question where at least one method missed and both trials received a grade. After the first screening round we prioritized ARD misses, including questions both methods missed. Once the set reaches 2,000, each further addition replaces an easy both-correct question from a frequent pattern.</p>
 <p>Accuracy counts fully correct answers among questions with a score for both methods. Partial answers, incorrect answers and missing answers count as misses. Interrupted pairs, pending trials and pairs awaiting review are excluded. The saved grading checks determine the scores. A miss can occur during search, data access, calculation or interpretation.</p>
-<p>Qwen4 used a shared cached HTTP proxy with up to 80 steps and 20 minutes per trial. The Python comparison reuses 661 fully graded pairs from an earlier run on misses. Both methods are scheduled on the remaining 1,339 questions after selection. The model can choose whether to use sandboxed Python. Run-to-run variation can also change answers. LFM3 shows only the overlap with its separate run. Untested questions have no effect on accuracy.</p>
+<p>Qwen4 used a shared cached HTTP proxy with up to 80 steps and 20 minutes per trial. The Python comparison reuses 661 fully graded pairs from an earlier run on misses. Both methods are scheduled on the remaining 1,339 questions after selection. The model can choose whether to use sandboxed Python. Earlier trials limited notes to 1,500 characters per document. New Python trials keep the 18,000-character limit per search and remove the per-document limit. Run-to-run variation can also change answers. LFM3 shows only the overlap with its separate run. Untested questions have no effect on accuracy.</p>
 </details>
 <div class="row" id="questions"><h2>Questions and answers</h2><span><a href="questions.json" download>Questions (JSON)</a> · <a href="results.json" download>Results (JSON)</a></span></div>
 <div class="tools"><input type="search" id="search" aria-label="Search questions" placeholder="Search by question, number or publisher"><select id="filter" aria-label="Outcome"></select></div>
@@ -82,16 +82,19 @@ b{font-weight:600}
 </main>
 <script>
 const el=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US')
-const labels={both:'Both correct','Files only':'Files correct only','ARD only':'ARD correct only',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}
-const keys=Object.keys(labels).slice(0,4), names=['Files','ARD'], titles={qwen:'Qwen4 35B A3B',python:'Qwen4 with Python',lfm:'LFM3 1.7B'}
+const baseLabels={both:'Both correct','Files only':'Files correct only','ARD only':'ARD correct only',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}
+const keys=Object.keys(baseLabels).slice(0,4), titles={catalogs:'ARD with Python · Catalog comparison',qwen:'Qwen4 35B A3B',python:'Qwen4 with Python',lfm:'LFM3 1.7B'}
 const grade={full:'Correct',wrong:'Wrong',none:'No answer',partly:'Partial',ungraded:'Ungraded'}
-let data,run,page=0,combined=true,visibleRows
+let labels=baseLabels,names,data,run,page=0,combined=true,visibleRows
 const size=25
 function add(parent,tag,text,cls){
  const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e
 }
 function render(){
  run=Object.hasOwn(titles,location.hash.slice(1))?location.hash.slice(1):'qwen'
+ if(!data[run])run='qwen'
+ names=run==='catalogs'?['Original','Grouped']:['Files','ARD']
+ labels=run==='catalogs'?{...baseLabels,'Files only':'Original correct only','ARD only':'Grouped correct only'}:baseLabels
  document.querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.run===run))
  const projection=run==='python'&&combined
  el('views').hidden=run!=='python'
@@ -119,7 +122,7 @@ function render(){
  }
  el('scores').replaceChildren()
  names.forEach((name,i)=>{
-  const hits=scored.filter(r=>r.grades[i]==='full').length, denom=projection?total:n, pct=denom?(100*hits/denom).toFixed(1)+'%':'—'
+  const hits=scored.filter(r=>r.grades[i]==='full').length, denom=projection?total:n, pct=denom?(Math.round(1000*hits/denom)/10).toFixed(1)+'%':'—'
   const box=add(el('scores'),'section','')
   add(box,'b',name);add(box,'div','')
   add(box,'strong',pct);add(box,'small','  '+fmt(hits)+' of '+fmt(denom)+(projection?' credited':' correct'))
@@ -135,6 +138,19 @@ function render(){
   const hits=(rs,i)=>rs.filter(r=>r.grades[i]==='full').length
   const either=rs=>rs.filter(r=>r.grades.includes('full')).length
   el('comparison').textContent='Python was available to both methods. On the same '+n+' scored pairs, Files went from '+hits(before,0)+' to '+hits(scored,0)+' correct and ARD from '+hits(before,1)+' to '+hits(scored,1)+'. At least one method answered correctly on '+either(before)+' questions before and '+either(scored)+' with Python available.'
+ }
+ if(run==='catalogs'){
+  const box=el('comparison')
+  add(box,'p','Both runs use ARD and sandboxed Python. The grouped catalog combines 8,507 source entries into 3,134 variables. Headline scores include every pair graded in both runs.')
+  for(const [k,label] of [['fresh','Same tool settings'],['affected','Same settings, reference entry grouped'],['returned','Same settings, at least one group returned']]){
+   const v=data.comparison[k];if(!v.n)continue
+   add(box,'b',label+' · '+fmt(v.n)+' pairs')
+   for(const key of ['original','grouped']){
+    const a=v[key]
+    add(box,'div',(key==='original'?'Original':'Grouped')+' · '+fmt(a.correct)+' correct · '+a.medianSeconds+' s median · '+fmt(a.meanTokens)+' mean tokens · $'+a.meanARD.toFixed(5)+' mean ARD fees')
+   }
+  }
+  add(box,'p','The matched settings exclude 661 earlier baseline pairs with shorter document excerpts. ARD fees cover search model calls. GPU time is billed separately.')
  }
  el('buckets').replaceChildren()
  el('filter').replaceChildren(new Option('All completed pairs',''))
@@ -170,6 +186,7 @@ function show(p){
 }
 async function init(){
  data=await (await fetch('results.json',{cache:'no-cache'})).json()
+ el('catalogs').hidden=!data.catalogs
  el('date').textContent='Snapshot · '+data.date
  el('progress').textContent=fmt(data.added)+' new questions selected from '+fmt(data.screened)+' completed pairs. '+(data.qwen.rows.length===2000?'All 2,000 questions are scored for Qwen4. ':'')+({waiting:'Python shows 661 previously scored pairs while the new run is pending.',running:'The Python comparison is running.',complete:'The Python comparison has finished.',stopped:'The Python comparison is paused.',provisioning:'The Python sandbox is starting.'}[data.pythonPhase]||'')
  el('app').hidden=false
