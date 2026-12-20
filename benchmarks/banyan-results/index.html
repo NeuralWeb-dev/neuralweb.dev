@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banyan · Question answering results | NeuralWeb</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbfaf7;--ink:#1c1b18;--line:#dedbd1;--dim:#655f54;--green:#285b4c;--panel:#f1efe7;--soft:#e1ece6;--serif:Newsreader,Georgia,serif}
+*{box-sizing:border-box}
+body{margin:auto;width:min(94%,1000px);padding:24px 10px 64px;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+nav,.row,.pager{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{border-bottom:1px solid var(--line);padding-bottom:14px;font-size:13px}
+nav a:first-child{font:500 24px var(--serif);color:var(--ink);text-decoration:none}
+a{color:var(--green);text-underline-offset:3px}
+h1,h2,strong{font:500 36px/1.08 var(--serif);margin:0}
+h1{font-size:clamp(38px,6vw,60px);letter-spacing:-.035em;margin:12px 0}
+h2{font-size:30px}
+.kicker{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--green);font-weight:600;margin-top:36px}
+p{max-width:82ch;margin:10px 0 20px}
+small,#info,.pager,.meta{color:var(--dim);font-size:13px}
+button,input,select{background:transparent;border:1px solid var(--line);border-radius:7px;color:inherit;padding:9px 13px;font:500 14px Inter,system-ui}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{border-color:var(--green)}
+button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
+button:disabled{opacity:.4;cursor:default}
+#runs,.tools{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 14px}
+#summary{background:var(--panel);padding:22px;border-radius:12px}
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:18px 0}
+.track{height:8px;background:#dcd9cf;border-radius:6px;overflow:hidden;margin-top:8px}
+.track div{height:100%;background:var(--green)}
+.scores section:first-child .track div{background:#627990}
+#buckets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+#buckets button{text-align:left;padding:15px;background:var(--bg);font-size:13px}
+#buckets button[aria-pressed=true]{background:var(--soft);color:var(--green)}
+#buckets strong{display:block;margin-bottom:4px}
+#comparison{border-top:1px solid var(--line);padding-top:12px;font-size:14px}
+#comparison:empty{display:none}
+#questions{margin-top:34px}
+input{flex:1;min-width:180px}
+.pager{padding:12px 0}
+details{border-top:1px solid var(--line);padding:15px 0;overflow-wrap:anywhere}
+summary{font-weight:500}
+summary::marker{color:var(--green)}
+.meta{display:block;margin:6px 0 0 18px;font-weight:400}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0}
+.answers div{background:var(--panel);border-radius:8px;padding:14px}
+b{font-weight:600}
+#method{margin-top:26px}
+@media(max-width:660px){#buckets{grid-template-columns:1fr 1fr}.scores{gap:12px}.scores strong{font-size:30px}.scores small{display:block}#summary{padding:15px}.answers{grid-template-columns:1fr}.tools input{flex-basis:100%}button{padding:9px}nav{font-size:12px}}
+</style>
+<nav><a href="/">NeuralWeb</a><a href="/benchmarks/banyan-retrieval/">Retrieval benchmark ↗</a></nav>
+<main>
+<div class="kicker">Banyan &nbsp; / &nbsp; Question answering</div>
+<h1>Finding the right data</h1>
+<p>How often does a model answer a question correctly when it searches catalog files directly (Files) or uses Banyan’s ranked search (ARD)? Each question gets one trial with each method.</p>
+<small id="date">Loading results…</small>
+<div id="app" hidden>
+<div id="runs" role="group" aria-label="Experiment">
+<button data-run="qwen">Qwen4</button><button data-run="python">Qwen4 + Python</button><button data-run="lfm">LFM3 · In progress</button>
+</div>
+<section id="summary">
+<div class="row"><h2 id="model"></h2><span id="info"></span></div>
+<div class="scores" id="scores"></div>
+<div id="comparison"></div>
+<div id="buckets" role="group" aria-label="Filter questions by outcome"></div>
+<small id="excluded"></small>
+</section>
+<details id="method"><summary>How to read the scores</summary>
+<p>Accuracy counts fully correct answers among questions with a score for both methods. Partial answers, incorrect answers and missing answers count as misses. Interrupted pairs, pending trials and pairs awaiting review are excluded. The saved grading checks determine the scores. A miss can occur during search, data access, calculation or interpretation.</p>
+<p>Qwen4 used a shared cached HTTP proxy with up to 80 steps and 20 minutes per trial. The Python experiment reran both methods on questions where at least one missed. Python was optional. Run-to-run variation can also change answers. LFM3 includes earlier question sets and is still running, so the models’ percentages cover different samples.</p>
+</details>
+<div class="row" id="questions"><h2>Questions and answers</h2><a href="results.json" download>Download results (JSON)</a></div>
+<div class="tools"><input type="search" id="search" aria-label="Search questions" placeholder="Search by question, number or publisher"><select id="filter" aria-label="Outcome"></select></div>
+<small>Expand a question to compare the saved answer excerpts with the reference. Answers may be truncated.</small>
+<div class="pager"><span id="count" aria-live="polite"></span><div><button id="prev">Previous</button> <button id="next">Next</button></div></div>
+<div id="list"></div>
+</div>
+</main>
+<script>
+const el=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US')
+const labels={both:'Both correct','Files only':'Files correct only','ARD only':'ARD correct only',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}
+const keys=Object.keys(labels).slice(0,4), names=['Files','ARD'], titles={qwen:'Qwen4 35B A3B',python:'Qwen4 with Python',lfm:'LFM3 1.7B'}
+const grade={full:'Correct',wrong:'Wrong',none:'No answer',partly:'Partial',ungraded:'Ungraded'}
+let data,run,page=0
+const size=25
+function add(parent,tag,text,cls){
+ const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e
+}
+function render(){
+ run=Object.hasOwn(titles,location.hash.slice(1))?location.hash.slice(1):'qwen'
+ document.querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.run===run))
+ const {total,rows}=data[run], counts=Object.fromEntries(Object.keys(labels).map(k=>[k,rows.filter(r=>r.outcome===k).length]))
+ const scored=rows.filter(r=>keys.includes(r.outcome)), n=scored.length
+ el('model').textContent=titles[run]
+ el('info').textContent=fmt(n)+' scored pairs of '+fmt(total)+' questions'
+ el('excluded').textContent=fmt(counts.interrupted)+' interrupted · '+fmt(counts.review)+' awaiting review · '+fmt(total-rows.length)+' pending'
+ el('scores').replaceChildren()
+ names.forEach((name,i)=>{
+  const hits=scored.filter(r=>r.grades[i]==='full').length, pct=(100*hits/n).toFixed(1)+'%'
+  const box=add(el('scores'),'section','')
+  add(box,'b',name);add(box,'div','')
+  add(box,'strong',pct);add(box,'small','  '+fmt(hits)+' of '+fmt(n)+' correct')
+  add(add(box,'div','','track'),'div','').style.width=pct
+ })
+ el('comparison').textContent=''
+ if(run==='python'){
+  const ids=new Set(scored.map(r=>r.id)), before=data.qwen.rows.filter(r=>ids.has(r.id))
+  const hits=(rs,i)=>rs.filter(r=>r.grades[i]==='full').length
+  const either=rs=>rs.filter(r=>r.grades.includes('full')).length
+  el('comparison').textContent='Both methods retried questions that at least one had missed. On the same '+n+' scored pairs, Files went from '+hits(before,0)+' to '+hits(scored,0)+' correct and ARD from '+hits(before,1)+' to '+hits(scored,1)+'. At least one method answered correctly on '+either(before)+' questions before and '+either(scored)+' with Python available.'
+ }
+ el('buckets').replaceChildren()
+ el('filter').replaceChildren(new Option('All completed pairs',''))
+ for(const [k,label] of Object.entries(labels)){
+  el('filter').add(new Option(label+' ('+fmt(counts[k])+')',k))
+  if(!keys.includes(k))continue
+  const b=add(el('buckets'),'button','')
+  add(b,'strong',fmt(counts[k]));b.append(label);b.dataset.key=k
+  b.onclick=()=>{el('filter').value=el('filter').value===k?'':k;show(0)}
+ }
+ el('search').value='';show(0)
+}
+function show(p){
+ page=p
+ const query=el('search').value.toLowerCase().trim(), f=el('filter').value
+ document.querySelectorAll('[data-key]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.key===f))
+ const rows=data[run].rows.filter(r=>(!f||r.outcome===f)&&('q'+r.id+' '+r.question+' '+r.source).toLowerCase().includes(query))
+ const start=p*size,end=Math.min(rows.length,start+size)
+ el('count').textContent=rows.length?fmt(start+1)+'–'+fmt(end)+' of '+fmt(rows.length):'No matching questions'
+ el('prev').disabled=!p;el('next').disabled=end>=rows.length
+ el('list').replaceChildren()
+ for(const r of rows.slice(start,end)){
+  const item=add(el('list'),'details',''), heading=add(item,'summary',r.question)
+  add(heading,'span',['Q'+r.id,labels[r.outcome],r.source].filter(Boolean).join(' · '),'meta')
+  const answers=add(item,'div','','answers')
+  names.forEach((name,i)=>{
+   const a=add(answers,'div','')
+   add(a,'b',name+' · '+(grade[r.grades[i]]||r.grades[i]))
+   add(a,'div',r.answers[i]||'No saved answer')
+  })
+  if(r.reference){add(item,'b','Reference  ');item.append(r.reference)}
+ }
+}
+async function init(){
+ data=await (await fetch('results.json')).json()
+ el('date').textContent='Snapshot · '+data.date
+ el('app').hidden=false
+ document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>location.hash=b.dataset.run)
+ window.onhashchange=render
+ el('filter').onchange=el('search').oninput=()=>show(0)
+ el('prev').onclick=()=>show(page-1);el('next').onclick=()=>show(page+1)
+ render()
+}
+init().catch(()=>el('date').textContent='Results unavailable. Please refresh the page.')
+</script>
+</html>
