@@ -66,11 +66,11 @@ b{font-weight:600}
 <div id="buckets" role="group" aria-label="Filter questions by outcome"></div>
 <small id="excluded"></small>
 </section>
-<p class="meta">We selected this set using Qwen4 results. It deliberately includes harder questions, so the scores describe this set only.</p>
+<p class="meta">This challenge set is selected using Qwen4 outcomes with a target of 60% ARD accuracy or less. Its scores describe this set only and cannot estimate general accuracy.</p>
 <details id="method"><summary>How to read the scores</summary>
-<p>From 3,063 questions we removed 1,063 that both methods answered correctly, prioritizing frequent wording patterns and short runs. We kept the 1,745 fully scored pairs and set aside 255 interruptions or unresolved grades. Each replacement is a new question where at least one method missed and both trials received a grade.</p>
+<p>From 3,063 questions we removed 1,063 that both methods answered correctly, prioritizing frequent wording patterns and short runs. We kept the 1,745 fully scored pairs and set aside 255 interruptions or unresolved grades. Each replacement is a new question where at least one method missed and both trials received a grade. After the first screening round we prioritized ARD misses, including questions both methods missed. Once the set reaches 2,000, each further addition replaces an easy both-correct question from a frequent pattern.</p>
 <p>Accuracy counts fully correct answers among questions with a score for both methods. Partial answers, incorrect answers and missing answers count as misses. Interrupted pairs, pending trials and pairs awaiting review are excluded. The saved grading checks determine the scores. A miss can occur during search, data access, calculation or interpretation.</p>
-<p>Qwen4 used a shared cached HTTP proxy with up to 80 steps and 20 minutes per trial. The Python comparison reuses 661 fully graded pairs from an earlier run on misses. The remaining 1,339 questions are scheduled for both methods after selection. The model can choose whether to use sandboxed Python. Run-to-run variation can also change answers. LFM3 shows only the overlap with its separate run. Untested questions have no effect on accuracy.</p>
+<p>Qwen4 used a shared cached HTTP proxy with up to 80 steps and 20 minutes per trial. The Python comparison reuses 661 fully graded pairs from an earlier run on misses. Both methods are scheduled on the remaining 1,339 questions after selection. The model can choose whether to use sandboxed Python. Run-to-run variation can also change answers. LFM3 shows only the overlap with its separate run. Untested questions have no effect on accuracy.</p>
 </details>
 <div class="row" id="questions"><h2>Questions and answers</h2><span><a href="questions.json" download>Questions (JSON)</a> · <a href="results.json" download>Results (JSON)</a></span></div>
 <div class="tools"><input type="search" id="search" aria-label="Search questions" placeholder="Search by question, number or publisher"><select id="filter" aria-label="Outcome"></select></div>
@@ -147,7 +147,7 @@ function show(p){
 async function init(){
  data=await (await fetch('results.json',{cache:'no-cache'})).json()
  el('date').textContent='Snapshot · '+data.date
- el('progress').textContent=fmt(data.added)+' of 255 new questions selected from '+fmt(data.screened)+' completed pairs. '+(data.added===255?'All 2,000 questions are scored for Qwen4. ':'')+({waiting:'Python shows 661 previously scored pairs while the new run is pending.',running:'The Python comparison is running.',complete:'The Python comparison has finished.',stopped:'The Python comparison is paused.',provisioning:'The Python sandbox is starting.'}[data.pythonPhase]||'')
+ el('progress').textContent=fmt(data.added)+' new questions selected from '+fmt(data.screened)+' completed pairs. '+(data.qwen.rows.length===2000?'All 2,000 questions are scored for Qwen4. ':'')+({waiting:'Python shows 661 previously scored pairs while the new run is pending.',running:'The Python comparison is running.',complete:'The Python comparison has finished.',stopped:'The Python comparison is paused.',provisioning:'The Python sandbox is starting.'}[data.pythonPhase]||'')
  el('app').hidden=false
  document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>location.hash=b.dataset.run)
  window.onhashchange=render
