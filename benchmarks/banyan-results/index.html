@@ -67,9 +67,9 @@ b{font-weight:600}
 <div id="buckets" role="group" aria-label="Filter questions by outcome"></div>
 <small id="excluded"></small>
 </section>
-<p class="meta">This challenge set is selected using Qwen4 outcomes with a target of 60% ARD accuracy or less. Its scores describe this set only and cannot estimate general accuracy.</p>
+<p class="meta">This challenge set is selected using Qwen4 outcomes with a target of 63% ARD accuracy or less. Its scores describe this set only and cannot estimate general accuracy.</p>
 <details id="method"><summary>How to read the scores</summary>
-<p>From 3,063 questions we removed 1,063 that both methods answered correctly, prioritizing frequent wording patterns and short runs. We kept the 1,745 fully scored pairs and set aside 255 interruptions or unresolved grades. Each replacement is a new question where at least one method missed and both trials received a grade. After the first screening round we prioritized ARD misses, including questions both methods missed. Once the set reaches 2,000, each further addition replaces an easy both-correct question from a frequent pattern.</p>
+<p>From 3,063 questions we removed 1,063 that both methods answered correctly, prioritizing frequent wording patterns and short runs. We kept the 1,745 fully scored pairs and set aside 255 interruptions or unresolved grades. Each replacement is a new question where at least one method missed and both trials received a grade. We prioritized patterns with ARD misses and limited new ARD-only wins to 76, which keeps the final ARD score at or below 63%. Questions missed by both methods count toward the set.</p>
 <p>Accuracy counts fully correct answers among questions with a score for both methods. Partial answers, incorrect answers and missing answers count as misses. Interrupted pairs, pending trials and pairs awaiting review are excluded. The saved grading checks determine the scores. A miss can occur during search, data access, calculation or interpretation.</p>
 <p>Qwen4 used a shared cached HTTP proxy with up to 80 steps and 20 minutes per trial. The Python comparison reuses 661 fully graded pairs from an earlier run on misses. Both methods are scheduled on the remaining 1,339 questions after selection. The model can choose whether to use sandboxed Python. Earlier trials limited notes to 1,500 characters per document. New Python trials keep the 18,000-character limit per search and remove the per-document limit. Run-to-run variation can also change answers. LFM3 shows only the overlap with its separate run. Untested questions have no effect on accuracy.</p>
 </details>
@@ -188,7 +188,7 @@ async function init(){
  data=await (await fetch('results.json',{cache:'no-cache'})).json()
  el('catalogs').hidden=!data.catalogs
  el('date').textContent='Snapshot · '+data.date
- el('progress').textContent=fmt(data.added)+' new questions selected from '+fmt(data.screened)+' completed pairs. '+(data.qwen.rows.length===2000?'All 2,000 questions are scored for Qwen4. ':'')+({waiting:'Python shows 661 previously scored pairs while the new run is pending.',running:'The Python comparison is running.',complete:'The Python comparison has finished.',stopped:'The Python comparison is paused.',provisioning:'The Python sandbox is starting.'}[data.pythonPhase]||'')
+ el('progress').textContent=fmt(data.added)+' of 255 new questions selected from '+fmt(data.screened)+' completed pairs. '+(data.qwen.rows.length===2000?'All 2,000 questions are scored for Qwen4. ':'')+({waiting:'Python shows 661 previously scored pairs while the new run is pending.',running:'The Python comparison is running.',complete:'The Python comparison has finished.',stopped:'The Python comparison is paused.',provisioning:'The Python sandbox is starting.'}[data.pythonPhase]||'')
  el('app').hidden=false
  document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>location.hash=b.dataset.run)
  el('combined').onclick=()=>{combined=true;render()}
