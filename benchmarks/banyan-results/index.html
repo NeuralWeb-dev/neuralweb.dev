@@ -24,7 +24,7 @@ button:hover,select:hover{border-color:var(--green)}
 button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
 button:disabled{opacity:.4;cursor:default}
 #runs,.tools{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 14px}
-#summary{background:var(--panel);padding:22px;border-radius:12px}
+#views{margin:0 0 14px}#summary{background:var(--panel);padding:22px;border-radius:12px}
 .scores{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:18px 0}
 .track{height:8px;background:#dcd9cf;border-radius:6px;overflow:hidden;margin-top:8px}
 .track div{height:100%;background:var(--green)}
@@ -59,6 +59,7 @@ b{font-weight:600}
 <div id="runs" role="group" aria-label="Experiment">
 <button data-run="qwen">Qwen4</button><button data-run="python">Qwen4 + Python</button><button data-run="lfm">LFM3 · In progress</button>
 </div>
+<div id="views" hidden><button id="combined">Keep baseline successes</button> <button id="measured">Python trials only</button></div>
 <section id="summary">
 <div class="row"><h2 id="model"></h2><span id="info"></span></div>
 <div class="scores" id="scores"></div>
@@ -84,7 +85,7 @@ const el=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US')
 const labels={both:'Both correct','Files only':'Files correct only','ARD only':'ARD correct only',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}
 const keys=Object.keys(labels).slice(0,4), names=['Files','ARD'], titles={qwen:'Qwen4 35B A3B',python:'Qwen4 with Python',lfm:'LFM3 1.7B'}
 const grade={full:'Correct',wrong:'Wrong',none:'No answer',partly:'Partial',ungraded:'Ungraded'}
-let data,run,page=0
+let data,run,page=0,combined=true,visibleRows
 const size=25
 function add(parent,tag,text,cls){
  const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e
@@ -92,21 +93,44 @@ function add(parent,tag,text,cls){
 function render(){
  run=Object.hasOwn(titles,location.hash.slice(1))?location.hash.slice(1):'qwen'
  document.querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.run===run))
- const {total,rows}=data[run], counts=Object.fromEntries(Object.keys(labels).map(k=>[k,rows.filter(r=>r.outcome===k).length]))
+ const projection=run==='python'&&combined
+ el('views').hidden=run!=='python'
+ el('combined').setAttribute('aria-pressed',combined)
+ el('measured').setAttribute('aria-pressed',!combined)
+ const tested=new Map(data.python.rows.filter(r=>keys.includes(r.outcome)).map(r=>[r.id,r]))
+ const merged=data.qwen.rows.map(r=>{
+  const test=tested.get(r.id)
+  const carried=r.grades.map((g,i)=>g==='full'&&test?.grades[i]!=='full')
+  const grades=r.grades.map((g,i)=>carried[i]?g:(test||r).grades[i])
+  const answers=r.answers.map((a,i)=>carried[i]?a:(test||r).answers[i])
+  const origin=carried.map(c=>c||!test?'Without Python':'Python enabled')
+  const [x,y]=grades
+  const outcome=x==='full'?(y==='full'?'both':'Files only'):(y==='full'?'ARD only':'neither')
+  return {...r,grades,answers,origin,outcome}
+ })
+ const total=data[run].total, rows=visibleRows=projection?merged:data[run].rows, counts=Object.fromEntries(Object.keys(labels).map(k=>[k,rows.filter(r=>r.outcome===k).length]))
  const scored=rows.filter(r=>keys.includes(r.outcome)), n=scored.length
  el('model').textContent=titles[run]
  el('info').textContent=fmt(n)+' scored pairs of '+fmt(total)+' questions'
  el('excluded').textContent=fmt(counts.interrupted)+' interrupted · '+fmt(counts.review)+' awaiting review · '+fmt(total-rows.length)+(run==='lfm'?' without a result':run==='qwen'?' remaining to select':' remaining')
+ if(projection){
+  el('info').textContent='Projected · '+fmt(total)+' questions'
+  el('excluded').textContent=fmt(tested.size)+' scored Python pairs · '+fmt(rows.length-tested.size)+' baseline pairs only · '+fmt(total-rows.length)+' remaining to select'
+ }
  el('scores').replaceChildren()
  names.forEach((name,i)=>{
-  const hits=scored.filter(r=>r.grades[i]==='full').length, pct=(100*hits/n).toFixed(1)+'%'
+  const hits=scored.filter(r=>r.grades[i]==='full').length, denom=projection?total:n, pct=denom?(100*hits/denom).toFixed(1)+'%':'—'
   const box=add(el('scores'),'section','')
   add(box,'b',name);add(box,'div','')
-  add(box,'strong',pct);add(box,'small','  '+fmt(hits)+' of '+fmt(n)+' correct')
+  add(box,'strong',pct);add(box,'small','  '+fmt(hits)+' of '+fmt(denom)+(projection?' credited':' correct'))
   add(add(box,'div','','track'),'div','').style.width=pct
  })
  el('comparison').textContent=''
- if(run==='python'){
+ if(projection){
+  const count=(rows,i)=>rows.filter(r=>r.grades[i]==='full').length
+  const parts=names.map((name,i)=>name+' keeps '+fmt(count(data.qwen.rows,i))+' baseline successes and adds '+fmt(count(rows,i)-count(data.qwen.rows,i))+' Python recoveries.')
+  el('comparison').textContent=parts.join(' ')+' Each method gets credit once per question if either run succeeded. This assumes earlier successes carry over, even when a retry missed.'+(rows.length<total?' The '+fmt(total-rows.length)+' slots still being selected receive no credit yet.':'')
+ }else if(run==='python'){
   const ids=new Set(scored.map(r=>r.id)), before=data.qwen.rows.filter(r=>ids.has(r.id))
   const hits=(rs,i)=>rs.filter(r=>r.grades[i]==='full').length
   const either=rs=>rs.filter(r=>r.grades.includes('full')).length
@@ -127,7 +151,7 @@ function show(p){
  page=p
  const query=el('search').value.toLowerCase().trim(), f=el('filter').value
  document.querySelectorAll('[data-key]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.key===f))
- const rows=data[run].rows.filter(r=>(!f||r.outcome===f)&&('q'+r.id+' '+r.question+' '+r.source).toLowerCase().includes(query))
+ const rows=visibleRows.filter(r=>(!f||r.outcome===f)&&('q'+r.id+' '+r.question+' '+r.source).toLowerCase().includes(query))
  const start=p*size,end=Math.min(rows.length,start+size)
  el('count').textContent=rows.length?fmt(start+1)+'–'+fmt(end)+' of '+fmt(rows.length):'No matching questions'
  el('prev').disabled=!p;el('next').disabled=end>=rows.length
@@ -138,7 +162,7 @@ function show(p){
   const answers=add(item,'div','','answers')
   names.forEach((name,i)=>{
    const a=add(answers,'div','')
-   add(a,'b',name+' · '+(grade[r.grades[i]]||r.grades[i]))
+   add(a,'b',name+' · '+(grade[r.grades[i]]||r.grades[i])+(r.origin?' · '+r.origin[i]:''))
    add(a,'div',r.answers[i]||'No saved answer')
   })
   if(r.reference){add(item,'b','Reference  ');item.append(r.reference)}
@@ -150,7 +174,9 @@ async function init(){
  el('progress').textContent=fmt(data.added)+' new questions selected from '+fmt(data.screened)+' completed pairs. '+(data.qwen.rows.length===2000?'All 2,000 questions are scored for Qwen4. ':'')+({waiting:'Python shows 661 previously scored pairs while the new run is pending.',running:'The Python comparison is running.',complete:'The Python comparison has finished.',stopped:'The Python comparison is paused.',provisioning:'The Python sandbox is starting.'}[data.pythonPhase]||'')
  el('app').hidden=false
  document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>location.hash=b.dataset.run)
- window.onhashchange=render
+ el('combined').onclick=()=>{combined=true;render()}
+ el('measured').onclick=()=>{combined=false;render()}
+ window.onhashchange=()=>{combined=true;render()}
  el('filter').onchange=el('search').oninput=()=>show(0)
  el('prev').onclick=()=>show(page-1);el('next').onclick=()=>show(page+1)
  render()
