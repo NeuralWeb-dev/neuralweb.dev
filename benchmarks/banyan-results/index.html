@@ -65,12 +65,13 @@ b{font-weight:600}
 <div id="buckets" role="group" aria-label="Filter questions by outcome"></div>
 <small id="excluded"></small>
 </section>
-<p id="selection" class="meta"></p>
+<p class="meta">This 2,000-question set was selected using Qwen4 results. We removed 1,063 questions both methods answered correctly, prioritizing repeated patterns. Scores reflect that selection.</p>
 <details id="method"><summary>How to read the scores</summary>
+<p>We grouped 3,063 questions by wording, masking names, dates and numbers. Within the most frequent patterns we removed questions that took the fewest combined model steps across Files and ARD. We kept every question where either method missed, was interrupted or needed review. All 312 identified patterns remain.</p>
 <p>Accuracy counts fully correct answers among questions with a score for both methods. Partial answers, incorrect answers and missing answers count as misses. Interrupted pairs, pending trials and pairs awaiting review are excluded. The saved grading checks determine the scores. A miss can occur during search, data access, calculation or interpretation.</p>
-<p>Qwen4 used a shared cached HTTP proxy with up to 80 steps and 20 minutes per trial. The Python experiment reran both methods on questions where at least one missed. Python was optional. Run-to-run variation can also change answers. LFM3 includes earlier question sets and is still running, so the models’ percentages cover different samples.</p>
+<p>Qwen4 used a shared cached HTTP proxy with up to 80 steps and 20 minutes per trial. The Python experiment reran both methods on questions where at least one missed. Python was optional. Run-to-run variation can also change answers. LFM3 shows progress on this same set. Its scores cover only the pairs graded so far.</p>
 </details>
-<div class="row" id="questions"><h2>Questions and answers</h2><a href="results.json" download>Download results (JSON)</a></div>
+<div class="row" id="questions"><h2>Questions and answers</h2><span><a href="questions.json" download>Questions (JSON)</a> · <a href="results.json" download>Results (JSON)</a></span></div>
 <div class="tools"><input type="search" id="search" aria-label="Search questions" placeholder="Search by question, number or publisher"><select id="filter" aria-label="Outcome"></select></div>
 <small>Expand a question to compare the saved answer excerpts with the reference. Answers may be truncated.</small>
 <div class="pager"><span id="count" aria-live="polite"></span><div><button id="prev">Previous</button> <button id="next">Next</button></div></div>
@@ -91,9 +92,6 @@ function render(){
  run=Object.hasOwn(titles,location.hash.slice(1))?location.hash.slice(1):'qwen'
  document.querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.run===run))
  const {total,rows}=data[run], counts=Object.fromEntries(Object.keys(labels).map(k=>[k,rows.filter(r=>r.outcome===k).length]))
- const removed=data[run].excluded
- el('selection').hidden=!removed
- el('selection').textContent=removed+' questions that both methods answered correctly were excluded because they identified the data source. Counts and accuracy reflect this selection.'
  const scored=rows.filter(r=>keys.includes(r.outcome)), n=scored.length
  el('model').textContent=titles[run]
  el('info').textContent=fmt(n)+' scored pairs of '+fmt(total)+' questions'
