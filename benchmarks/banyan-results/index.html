@@ -141,8 +141,10 @@ function render(){
   el('comparison').textContent='Python was available to both methods. On the same '+n+' scored pairs, Files went from '+hits(before,0)+' to '+hits(scored,0)+' correct and ARD from '+hits(before,1)+' to '+hits(scored,1)+'. At least one method answered correctly on '+either(before)+' questions before and '+either(scored)+' with Python available.'
  }
  if(run==='inkling'){
-  const phase={waiting:'Queued after the Qwen catalog comparison',running:'Running on the local Mac',stopped:'Stopped',complete:'Complete'}[data.inkling.phase]
-  el('comparison').textContent=phase+'. Both methods have sandboxed Python. Files searches the original catalog directly. ARD ranks variables in the consolidated catalog. Recorded ARD cost is $'+data.inkling.spent.toFixed(3)+' of the $'+data.inkling.cap+' limit.'
+  const phase={waiting:'Waiting for ARD',provisioning:'Starting on the local Mac',running:'Running on the local Mac',stopped:'Stopped',complete:'Complete'}[data.inkling.phase]
+  const partial=data.inkling.filesRecorded==null?'':' · '+fmt(data.inkling.filesRecorded)+' Files trials · '+fmt(data.inkling.ardRecorded)+' ARD trials'
+  const delay=data.inkling.ardResume?' The local ARD search quota resets at '+data.inkling.ardResume+'.':''
+  el('comparison').textContent=phase+partial+'.'+delay+' Both methods have sandboxed Python. Files searches the original catalog directly. ARD ranks variables in the consolidated catalog. Recorded ARD cost is $'+data.inkling.spent.toFixed(3)+' of the $'+data.inkling.cap+' limit.'
  }
  if(run==='catalogs'){
   const box=el('comparison')
