@@ -52,12 +52,12 @@ b{font-weight:600}
 <main>
 <div class="kicker">Banyan &nbsp; / &nbsp; Question answering</div>
 <h1>Finding the right data</h1>
-<p>How often does a model answer a question correctly when it searches catalog files directly (Files) or uses Banyan’s ranked search (ARD)? Each question gets one trial with each method.</p>
+<p id="intro">How often does a model answer a question correctly when it searches catalog files directly (Files) or uses Banyan’s ranked search (ARD)? Each question gets one trial with each method.</p>
 <small id="date">Loading results…</small>
 <div id="app" hidden>
 <p id="progress" role="status"></p>
 <div id="runs" role="group" aria-label="Experiment">
-<button data-run="qwen">Qwen4</button><button data-run="python">Qwen4 + Python</button><button hidden id="catalogs" data-run="catalogs">Catalog comparison</button><button hidden id="inkling" data-run="inkling">Inkling + Python</button><button data-run="lfm">LFM3 · Stopped</button>
+<button data-run="qwen">Qwen4</button><button data-run="python">Qwen4 + Python</button><button hidden id="catalogs" data-run="catalogs">Catalog comparison</button><button hidden id="inkling" data-run="inkling">Inkling · Original ARD</button><button data-run="lfm">LFM3 · Stopped</button>
 </div>
 <div id="views" hidden><button id="combined">Keep baseline successes</button> <button id="measured">Python trials only</button></div>
 <section id="summary">
@@ -84,19 +84,23 @@ b{font-weight:600}
 <script>
 const el=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US')
 const baseLabels={both:'Both correct','Files only':'Files correct only','ARD only':'ARD correct only',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}
-const keys=Object.keys(baseLabels).slice(0,4), titles={inkling:'Inkling-2-mini with Python',catalogs:'ARD with Python · Catalog comparison',qwen:'Qwen4 35B A3B',python:'Qwen4 with Python',lfm:'LFM3 1.7B'}
+const titles={inkling:'Inkling-2-mini · Original ARD',catalogs:'ARD with Python · Catalog comparison',qwen:'Qwen4 35B A3B',python:'Qwen4 with Python',lfm:'LFM3 1.7B'}
 const grade={full:'Correct',wrong:'Wrong',none:'No answer',partly:'Partial',ungraded:'Ungraded'}
 let labels=baseLabels,names,data,run,page=0,combined=true,visibleRows
 const size=25
 function add(parent,tag,text,cls){
  const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e
 }
+const defaultIntro=el('intro').textContent
 function render(){
  run=Object.hasOwn(titles,location.hash.slice(1))?location.hash.slice(1):'qwen'
  if(!data[run])run='qwen'
- names=run==='catalogs'?['Original','Grouped']:['Files','ARD']
- labels=run==='catalogs'?{...baseLabels,'Files only':'Original correct only','ARD only':'Grouped correct only'}:baseLabels
+ const original=run==='inkling' && data.inkling.catalog==='original'
+ el('intro').textContent=original?'Does sandboxed Python help Inkling answer questions with the original ARD catalog? Both trials use the same ranked search and cached HTTP access.':defaultIntro
+ names=original?data.inkling.methods:run==='catalogs'?['Original','Grouped']:['Files','ARD']
+ labels=original?{both:'Both correct','plain only':'Only without Python','python only':'Only with Python',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}:run==='catalogs'?{...baseLabels,'Files only':'Original correct only','ARD only':'Grouped correct only'}:baseLabels
  document.querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.run===run))
+ const keys=Object.keys(labels).slice(0,4)
  const projection=run==='python'&&combined
  el('views').hidden=run!=='python'
  el('combined').setAttribute('aria-pressed',combined)
@@ -140,13 +144,10 @@ function render(){
   const either=rs=>rs.filter(r=>r.grades.includes('full')).length
   el('comparison').textContent='Python was available to both methods. On the same '+n+' scored pairs, Files went from '+hits(before,0)+' to '+hits(scored,0)+' correct and ARD from '+hits(before,1)+' to '+hits(scored,1)+'. At least one method answered correctly on '+either(before)+' questions before and '+either(scored)+' with Python available.'
  }
- if(run==='inkling'){
-  const remote=data.inkling.route==='inkling-2-mini-nebius'
-  const host=remote?'Nebius H100s':'the local Mac'
-  const phase={waiting:'Waiting for ARD',provisioning:'Starting on '+host,running:'Running on '+host,stopped:'Stopped',complete:'Complete'}[data.inkling.phase]
-  const partial=data.inkling.filesRecorded==null?'':' · '+fmt(data.inkling.filesRecorded)+' Files trials · '+fmt(data.inkling.ardRecorded)+' ARD trials'
-  const delay=data.inkling.ardResume?' The local ARD search quota resets at '+data.inkling.ardResume+'.':''
-  el('comparison').textContent=phase+partial+'.'+delay+(remote?' The first '+fmt(data.inkling.localRecorded)+' trials ran on the Mac. Later trials use Nebius H100s through the same local gateway. GPU rental is separate from ARD costs.':'')+' Both methods have sandboxed Python. Files searches the original catalog directly. ARD ranks variables in the consolidated catalog. Recorded ARD cost is $'+data.inkling.spent.toFixed(3)+' of the $'+data.inkling.cap+' limit.'
+ if(original){
+  const r=data.inkling
+  const phase={running:'Running',draining:'Finishing active trials',complete:'Complete',stopped:'Paused'}[r.phase]
+  el('comparison').textContent=phase+' · '+fmt(r.counts.plain||0)+' trials without Python · '+fmt(r.counts.python||0)+' with Python. Only questions scored in both versions count toward accuracy. Original ARD searches cost $'+r.spent.toFixed(3)+'. Total Inkling ARD spending including earlier runs is $'+(r.spent+r.prior).toFixed(3)+' of $'+r.cap+'. GPU rental is separate.'
  }
  if(run==='catalogs'){
   const box=el('comparison')
