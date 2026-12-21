@@ -142,7 +142,7 @@ function render(){
  }
  if(run==='catalogs'){
   const box=el('comparison')
-  add(box,'p','Both runs use ARD and sandboxed Python. The grouped catalog combines 8,507 source entries into 3,134 variables. Headline scores include every pair graded in both runs.')
+  add(box,'p','Both runs use ARD and sandboxed Python. The grouped catalog combines 8,507 source entries into 3,134 variables. The grouped instance embeds and reranks variable labels without publisher boosts. The agent sees source details after retrieval. The comparison measures grouping and ranking together. Headline scores include every pair graded in both runs.')
   for(const [k,label] of [['fresh','Same tool settings'],['affected','Same settings, reference entry grouped'],['returned','Same settings, at least one group returned']]){
    const v=data.comparison[k];if(!v.n)continue
    add(box,'b',label+' · '+fmt(v.n)+' pairs')
