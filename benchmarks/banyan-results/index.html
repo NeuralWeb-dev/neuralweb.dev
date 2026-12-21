@@ -146,6 +146,8 @@ function render(){
  }
  if(run==='catalogs'){
   const box=el('comparison')
+  const phase={waiting:'Queued after the original Qwen + Python run',provisioning:'Starting the sandbox',running:'Running',complete:'Complete',stopped:'Paused'}[data.catalogs.phase]
+  add(box,'b',(phase||'Catalog comparison')+' · '+fmt(rows.length)+' of '+fmt(total)+' consolidated trials recorded')
   add(box,'p','Both runs use ARD and sandboxed Python. The grouped catalog combines 8,507 source entries into 3,134 variables. The grouped instance embeds and reranks variable labels without publisher boosts. The agent sees source details after retrieval. The comparison measures grouping and ranking together. Headline scores include every pair graded in both runs.')
   for(const [k,label] of [['fresh','Same tool settings'],['affected','Same settings, reference entry grouped'],['returned','Same settings, at least one group returned']]){
    const v=data.comparison[k];if(!v.n)continue
@@ -195,7 +197,7 @@ async function init(){
  el('catalogs').hidden=!data.catalogs
  el('inkling').hidden=!data.inkling
  el('date').textContent='Snapshot · '+data.date
- el('progress').textContent=fmt(data.added)+' of 255 new questions selected from '+fmt(data.screened)+' completed pairs. '+(data.qwen.rows.length===2000?'All 2,000 questions are scored for Qwen4. ':'')+({waiting:'Python shows 661 previously scored pairs while the new run is pending.',running:'The Python comparison is running.',complete:'The Python comparison has finished.',stopped:'The Python comparison is paused.',provisioning:'The Python sandbox is starting.'}[data.pythonPhase]||'')
+ el('progress').textContent=fmt(data.added)+' of 255 new questions selected from '+fmt(data.screened)+' completed pairs. '+(data.qwen.rows.length===2000?'All 2,000 questions are scored for Qwen4. ':'')+({preparing:'The Python comparison is preparing to resume.',waiting:'Python shows 661 previously scored pairs while the new run is pending.',running:'The Python comparison is running.',complete:'The Python comparison has finished.',stopped:'The Python comparison is paused.',provisioning:'The Python sandbox is starting.'}[data.pythonPhase]||'')
  el('app').hidden=false
  document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>location.hash=b.dataset.run)
  el('combined').onclick=()=>{combined=true;render()}
