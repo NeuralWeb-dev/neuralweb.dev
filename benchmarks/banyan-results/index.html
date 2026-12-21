@@ -57,7 +57,7 @@ b{font-weight:600}
 <div id="app" hidden>
 <p id="progress" role="status"></p>
 <div id="runs" role="group" aria-label="Experiment">
-<button data-run="qwen">Qwen4</button><button data-run="python">Qwen4 + Python</button><button hidden id="catalogs" data-run="catalogs">Catalog comparison</button><button data-run="lfm">LFM3 · In progress</button>
+<button data-run="qwen">Qwen4</button><button data-run="python">Qwen4 + Python</button><button hidden id="catalogs" data-run="catalogs">Catalog comparison</button><button data-run="lfm">LFM3 · Stopped</button>
 </div>
 <div id="views" hidden><button id="combined">Keep baseline successes</button> <button id="measured">Python trials only</button></div>
 <section id="summary">
@@ -71,7 +71,7 @@ b{font-weight:600}
 <details id="method"><summary>How to read the scores</summary>
 <p>From 3,063 questions we removed 1,063 that both methods answered correctly, prioritizing frequent wording patterns and short runs. We kept the 1,745 fully scored pairs and set aside 255 interruptions or unresolved grades. Each replacement is a new question where at least one method missed and both trials received a grade. We prioritized patterns with ARD misses and limited new ARD-only wins to 76, which keeps the final ARD score at or below 63%. Questions missed by both methods count toward the set.</p>
 <p>Accuracy counts fully correct answers among questions with a score for both methods. Partial answers, incorrect answers and missing answers count as misses. Interrupted pairs, pending trials and pairs awaiting review are excluded. The saved grading checks determine the scores. A miss can occur during search, data access, calculation or interpretation.</p>
-<p>Qwen4 used a shared cached HTTP proxy with up to 80 steps and 20 minutes per trial. The Python comparison reuses 661 fully graded pairs from an earlier run on misses. Both methods are scheduled on the remaining 1,339 questions after selection. The model can choose whether to use sandboxed Python. Earlier trials limited notes to 1,500 characters per document. New Python trials keep the 18,000-character limit per search and remove the per-document limit. Run-to-run variation can also change answers. LFM3 shows only the overlap with its separate run. Untested questions have no effect on accuracy.</p>
+<p>Qwen4 used a shared cached HTTP proxy with up to 80 steps and 20 minutes per trial. The Python comparison reuses 661 fully graded pairs from an earlier run on misses. The remaining 1,339 questions use fresh trials for both methods. The model can choose whether to use sandboxed Python. Earlier trials limited notes to 1,500 characters per document. New Python trials keep the 18,000-character limit per search and remove the per-document limit. Run-to-run variation can also change answers. The LFM3 run was stopped. Its tab shows completed trials that overlap with these questions. Untested questions have no effect on accuracy.</p>
 </details>
 <div class="row" id="questions"><h2>Questions and answers</h2><span><a href="questions.json" download>Questions (JSON)</a> · <a href="results.json" download>Results (JSON)</a></span></div>
 <p class="meta"><a href="both-correct.json" download>Download all both-correct Qwen4 questions</a> · <span id="archive"></span></p>
