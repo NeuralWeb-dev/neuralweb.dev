@@ -74,6 +74,7 @@ b{font-weight:600}
 <p>Qwen4 used a shared cached HTTP proxy with up to 80 steps and 20 minutes per trial. The Python comparison reuses 661 fully graded pairs from an earlier run on misses. Both methods are scheduled on the remaining 1,339 questions after selection. The model can choose whether to use sandboxed Python. Earlier trials limited notes to 1,500 characters per document. New Python trials keep the 18,000-character limit per search and remove the per-document limit. Run-to-run variation can also change answers. LFM3 shows only the overlap with its separate run. Untested questions have no effect on accuracy.</p>
 </details>
 <div class="row" id="questions"><h2>Questions and answers</h2><span><a href="questions.json" download>Questions (JSON)</a> · <a href="results.json" download>Results (JSON)</a></span></div>
+<p class="meta"><a href="both-correct.json" download>Download all both-correct Qwen4 questions</a> · <span id="archive"></span></p>
 <div class="tools"><input type="search" id="search" aria-label="Search questions" placeholder="Search by question, number or publisher"><select id="filter" aria-label="Outcome"></select></div>
 <small>Expand a question to compare the saved answer excerpts with the reference. Answers may be truncated.</small>
 <div class="pager"><span id="count" aria-live="polite"></span><div><button id="prev">Previous</button> <button id="next">Next</button></div></div>
@@ -186,6 +187,7 @@ function show(p){
 }
 async function init(){
  data=await (await fetch('results.json',{cache:'no-cache'})).json()
+ el('archive').textContent=fmt(data.bothSaved)+' saved across the original run and screening, including 1,027 in this benchmark.'
  el('catalogs').hidden=!data.catalogs
  el('date').textContent='Snapshot · '+data.date
  el('progress').textContent=fmt(data.added)+' of 255 new questions selected from '+fmt(data.screened)+' completed pairs. '+(data.qwen.rows.length===2000?'All 2,000 questions are scored for Qwen4. ':'')+({waiting:'Python shows 661 previously scored pairs while the new run is pending.',running:'The Python comparison is running.',complete:'The Python comparison has finished.',stopped:'The Python comparison is paused.',provisioning:'The Python sandbox is starting.'}[data.pythonPhase]||'')
