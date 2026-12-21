@@ -142,7 +142,7 @@ function render(){
  }
  if(run==='inkling'){
   const phase={waiting:'Queued after the Qwen catalog comparison',running:'Running on the local Mac',stopped:'Stopped',complete:'Complete'}[data.inkling.phase]
-  el('comparison').textContent=phase+'. Both methods have sandboxed Python. Files searches the original catalog directly. ARD ranks variables in the consolidated catalog. Recorded ARD cost is $'+data.inkling.spent.toFixed(3)+' of the $20 limit.'
+  el('comparison').textContent=phase+'. Both methods have sandboxed Python. Files searches the original catalog directly. ARD ranks variables in the consolidated catalog. Recorded ARD cost is $'+data.inkling.spent.toFixed(3)+' of the $'+data.inkling.cap+' limit.'
  }
  if(run==='catalogs'){
   const box=el('comparison')
