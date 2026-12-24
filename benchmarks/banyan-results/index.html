@@ -57,7 +57,7 @@ b{font-weight:600}
 <div id="app" hidden>
 <p id="progress" role="status"></p>
 <div id="runs" role="group" aria-label="Experiment">
-<button data-run="qwen">Qwen4</button><button data-run="python">Qwen4 + Python</button><button hidden id="catalogs" data-run="catalogs">Catalog comparison</button><button hidden id="inkling" data-run="inkling">Inkling · Original ARD</button><button hidden data-run="http">Qwen4 · HTTP only</button><button hidden data-run="http-inkling">Inkling · HTTP only</button><button data-run="lfm">LFM3 · Stopped</button>
+<button data-run="qwen">Qwen4</button><button data-run="python">Qwen4 + Python</button><button hidden id="catalogs" data-run="catalogs">Catalog comparison</button><button hidden id="inkling" data-run="inkling">Inkling · Original ARD</button><button hidden data-run="http">Qwen4 · HTTP only</button><button hidden data-run="http-web">Qwen4 · Python + Exa</button><button data-run="lfm">LFM3 · Stopped</button>
 </div>
 <div id="views" hidden><button id="combined">Keep baseline successes</button> <button id="measured">Python trials only</button></div>
 <section id="summary">
@@ -84,7 +84,7 @@ b{font-weight:600}
 <script>
 const el=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US')
 const baseLabels={both:'Both correct','Files only':'Files correct only','ARD only':'ARD correct only',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}
-const titles={http:'Qwen4 · HTTP only','http-inkling':'Inkling-2-mini · HTTP only',inkling:'Inkling-2-mini · Original ARD',catalogs:'ARD with Python · Catalog comparison',qwen:'Qwen4 35B A3B',python:'Qwen4 with Python',lfm:'LFM3 1.7B'}
+const titles={http:'Qwen4 · HTTP only','http-web':'Qwen4 · Python with and without Exa',inkling:'Inkling-2-mini · Original ARD',catalogs:'ARD with Python · Catalog comparison',qwen:'Qwen4 35B A3B',python:'Qwen4 with Python',lfm:'LFM3 1.7B'}
 const grade={full:'Correct',wrong:'Wrong',none:'No answer',partial:'Partial',partly:'Partial',ungraded:'Ungraded'}
 let labels=baseLabels,names,data,run,page=0,combined=true,visibleRows
 const size=25
@@ -95,16 +95,16 @@ const defaultIntro=el('intro').textContent
 function render(){
  run=Object.hasOwn(titles,location.hash.slice(1))?location.hash.slice(1):'qwen'
  if(!data[run])run='qwen'
- const http=run==='http'||run==='http-inkling'
+ const http=run==='http'||run==='http-web'
  el('date').textContent='Snapshot · '+(http?data.httpDate:data.date)
- el('progress').textContent=http?fmt(data.baseline.trials)+' of 8,000 trials saved across both models · '+fmt(data.baseline.active)+' in progress · '+fmt(data.baseline.retried)+' of '+fmt(data.baseline.reruns)+' interrupted trials rerun':data.overview
+ el('progress').textContent=http?fmt(data.baseline.trials)+' of 6,000 Qwen4 trials saved · '+fmt(data.baseline.active)+' in progress · '+fmt(data.baseline.retried)+' of '+fmt(data.baseline.reruns)+' interrupted trials rerun':data.overview
  const download=el('questions').querySelector('a[href$="results.json"],a[href$="http.json"]')
  download.href=http?'http.json':'results.json'
  el('method').hidden=http
  const original=run==='inkling' && data.inkling.catalog==='original'
- el('intro').textContent=http?'Can the model find and use public data with HTTP GET and POST alone? Both versions use the same cached proxy, without catalog access, ARD or a search tool. One version can also run sandboxed Python.':original?'Does sandboxed Python help Inkling answer questions with the original ARD catalog? Both trials use the same ranked search and cached HTTP access.':defaultIntro
+ el('intro').textContent=run==='http-web'?'Does web search improve Qwen4’s answers? Both versions have cached HTTP access and sandboxed Python. The second also has Exa search. Neither has catalog access.':http?'Can the model find and use public data with HTTP GET and POST alone? Both versions use the same cached proxy, without catalog access, ARD or a search tool. One version can also run sandboxed Python.':original?'Does sandboxed Python help Inkling answer questions with the original ARD catalog? Both trials use the same ranked search and cached HTTP access.':defaultIntro
  names=(http||original)?data[run].methods:run==='catalogs'?['Original','Grouped']:['Files','ARD']
- labels=(http||original)?{both:'Both correct','plain only':'Only without Python','python only':'Only with Python',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}:run==='catalogs'?{...baseLabels,'Files only':'Original correct only','ARD only':'Grouped correct only'}:baseLabels
+ labels=run==='http-web'?{both:'Both correct','python only':'Only without Exa','web only':'Only with Exa',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}:(http||original)?{both:'Both correct','plain only':'Only without Python','python only':'Only with Python',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}:run==='catalogs'?{...baseLabels,'Files only':'Original correct only','ARD only':'Grouped correct only'}:baseLabels
  document.querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.run===run))
  const keys=Object.keys(labels).slice(0,4)
  const projection=run==='python'&&combined
@@ -152,7 +152,7 @@ function render(){
  }
  if(http){
   const r=data[run]
-  el('comparison').textContent=r.phase+' · '+fmt(r.counts.plain)+' trials without Python · '+fmt(r.counts.python)+' with Python. Accuracy uses only questions scored in both versions. HTTP errors are returned to the model so it can keep trying for up to 80 steps or 20 minutes.'
+  el('comparison').textContent=r.phase+' · '+(run==='http-web'?fmt(r.counts.python)+' Python trials without Exa · '+fmt(r.counts.web)+' with Exa':fmt(r.counts.plain)+' trials without Python · '+fmt(r.counts.python)+' with Python')+'. Accuracy uses only questions scored in both versions. HTTP errors are returned to the model so it can keep trying for up to 80 steps or 20 minutes.'
  }
  if(original){
   const r=data.inkling
@@ -216,11 +216,11 @@ async function init(){
  try{
   const snapshot=await (await fetch('http.json',{cache:'no-cache'})).json()
   data.http=snapshot.http
-  data['http-inkling']=snapshot['http-inkling']
+  data['http-web']=snapshot['http-web']
   data.httpDate=snapshot.date
   data.baseline=snapshot.baseline
-  for(const b of document.querySelectorAll('[data-run^="http"]'))b.hidden=false
-  const link=add(el('progress').parentNode,'a','HTTP-only baseline · '+fmt(data.baseline.trials)+' of 8,000 trials saved')
+  for(const b of document.querySelectorAll('[data-run^="http"]'))b.hidden=!data[b.dataset.run]
+  const link=add(el('progress').parentNode,'a','Qwen4 HTTP and web search · '+fmt(data.baseline.trials)+' of 6,000 trials saved')
   link.href='#http'
   el('progress').after(link)
   window.addEventListener('hashchange',()=>link.hidden=location.hash.startsWith('#http'))
