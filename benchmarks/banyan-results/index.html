@@ -47,11 +47,36 @@ summary::marker{color:var(--green)}
 b{font-weight:600}
 #method{margin-top:26px}
 @media(max-width:660px){#buckets{grid-template-columns:1fr 1fr}.scores{gap:12px}.scores strong{font-size:30px}.scores small{display:block}#summary{padding:15px}.answers{grid-template-columns:1fr}.tools input{flex-basis:100%}button{padding:9px}nav{font-size:12px}}
+#overview{margin:26px 0 32px;background:var(--panel);border-radius:12px;padding:20px}
+#overview h2{font-size:26px}
+#overview button{font-size:13px;padding:7px 11px}
+#overview table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:750px;font-variant-numeric:tabular-nums}
+#overview th,#overview td{padding:11px 6px;text-align:center;border-bottom:1px solid var(--line);line-height:1.35}
+#overview th{font-size:13px;font-weight:600}
+#overview th:first-child{width:132px;text-align:left;position:sticky;left:0;background:var(--panel)}
+#overview tbody tr:first-child td{font:500 29px/1.2 var(--serif);color:var(--green)}
+#overview td small{display:block;font:12px/1.6 system-ui;color:var(--dim)}
+#overview .scroll{overflow:auto;margin:12px 0;overscroll-behavior-x:contain}
+#overview details{border:0;padding:6px 0 0;font-size:13px}
+#overview details p{margin-bottom:0}
+#overview summary{color:var(--green)}
+@media(max-width:660px){#overview{padding:13px}#overview th:first-child{width:94px}#overview table{min-width:680px}}
 </style>
 <nav><a href="/">NeuralWeb</a><a href="/benchmarks/banyan-retrieval/">Retrieval benchmark ↗</a></nav>
 <main>
 <div class="kicker">Banyan &nbsp; / &nbsp; Question answering</div>
 <h1>Finding the right data</h1>
+<section id="overview" hidden aria-label="Qwen4 results by method">
+<div class="row"><h2>Qwen4 comparison</h2><div role="group" aria-label="Questions included"><button id="allScores">All scored trials</button> <button id="sharedScores">Matched questions</button></div></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Five methods compared">
+<table><thead><tr><th scope="col">Method</th><th scope="col">HTTP only</th><th scope="col">HTTP<br>+ Python</th><th scope="col">HTTP + Python<br>+ web search</th><th scope="col">ARD</th><th scope="col">ARD<br>+ Python</th></tr></thead>
+<tbody><tr id="accuracyRow"><th scope="row">Accuracy</th></tr><tr id="latencyRow"><th scope="row">Median latency</th></tr><tr id="costRow"><th scope="row">Est. cost per question</th></tr></tbody></table></div>
+<small id="scopeNote" aria-live="polite"></small>
+<details><summary>How these numbers are calculated</summary>
+<p>Accuracy counts fully correct answers. Each column uses measured trials, including misses and timeouts. Interrupted and ungraded trials are excluded. Matched questions have scores for every method with data. The detailed comparisons below can use different subsets or carry over earlier successes.</p>
+<p>Latency covers the whole trial, including tool calls. To compare costs at the same rental rate, we multiply mean trial time by $2 per GPU-hour and divide by 32 concurrent trials. We add recorded ARD fees. Estimates exclude setup, idle time, retries, storage and any Exa fees. They are not invoices.</p>
+<p>ARD uses the original catalog. The HTTP runs let the model recover from blocked publisher requests. Earlier ARD runs treated some of those errors as interruptions. Each method targets the same 2,000 questions.</p>
+</details></section>
 <p id="intro">How often does a model answer a question correctly when it searches catalog files directly (Files) or uses Banyan’s ranked search (ARD)? Each question gets one trial with each method.</p>
 <small id="date">Loading results…</small>
 <div id="app" hidden>
@@ -206,6 +231,22 @@ function show(p){
   if(r.reference){add(item,'b','Reference  ');item.append(r.reference)}
  }
 }
+function overview(snapshot,mode){
+ const group=snapshot.scorecard[mode],matched=mode==='matched'
+ el('allScores').setAttribute('aria-pressed',!matched)
+ el('sharedScores').setAttribute('aria-pressed',matched)
+ const rows=['accuracyRow','latencyRow','costRow'].map(el)
+ rows.forEach(row=>row.replaceChildren(row.firstElementChild))
+ for(const key of ['plain','python','web','ard','ardPython']){
+  const r=group[key],n=r.n
+  const accuracy=add(rows[0],'td',n?(100*r.correct/n).toFixed(1)+'%':'—')
+  add(accuracy,'small',n?fmt(r.correct)+' of '+fmt(n):key==='web'&&!snapshot.scorecard.all.web.n?snapshot['http-web'].phase:'No scores')
+  add(rows[1],'td',n?r.medianSeconds.toFixed(1)+' s':'—')
+  add(rows[2],'td',n?'$'+r.cost.toFixed(4):'—')
+ }
+ el('scopeNote').textContent=snapshot.date+' · '+(matched?'Same questions across methods with results.':'Each method includes its own scored questions. Sample sizes vary.')
+ el('overview').hidden=false
+}
 async function init(){
  data=await (await fetch('results.json',{cache:'no-cache'})).json()
  el('archive').textContent=fmt(data.bothSaved)+' saved across the original run and screening, including 1,027 in this benchmark.'
@@ -215,6 +256,11 @@ async function init(){
  data.overview=fmt(data.added)+' of 255 new questions selected from '+fmt(data.screened)+' completed pairs. '+(data.qwen.rows.length===2000?'All 2,000 questions are scored for Qwen4. ':'')+({preparing:'The Python comparison is preparing to resume.',waiting:'Python shows 661 previously scored pairs while the new run is pending.',running:'The Python comparison is running.',complete:'The Python comparison has finished.',stopped:'The Python comparison is paused.',provisioning:'The Python sandbox is starting.'}[data.pythonPhase]||'')
  try{
   const snapshot=await (await fetch('http.json',{cache:'no-cache'})).json()
+  if(snapshot.scorecard){
+   el('allScores').onclick=()=>overview(snapshot,'all')
+   el('sharedScores').onclick=()=>overview(snapshot,'matched')
+   overview(snapshot,'all')
+  }
   data.http=snapshot.http
   data['http-web']=snapshot['http-web']
   data.httpDate=snapshot.date
