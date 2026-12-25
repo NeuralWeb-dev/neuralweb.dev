@@ -110,7 +110,7 @@ b{font-weight:600}
 const el=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US')
 const baseLabels={both:'Both correct','Files only':'Files correct only','ARD only':'ARD correct only',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}
 const titles={http:'Qwen4 · HTTP only','http-web':'Qwen4 · Python with and without Exa',inkling:'Inkling-2-mini · Original ARD',catalogs:'ARD with Python · Catalog comparison',qwen:'Qwen4 35B A3B',python:'Qwen4 with Python',lfm:'LFM3 1.7B'}
-const grade={full:'Correct',wrong:'Wrong',none:'No answer',partial:'Partial',partly:'Partial',ungraded:'Ungraded'}
+const grade={pending:'Pending',full:'Correct',wrong:'Wrong',none:'No answer',partial:'Partial',partly:'Partial',ungraded:'Ungraded'}
 let labels=baseLabels,names,data,run,page=0,combined=true,visibleRows
 const size=25
 function add(parent,tag,text,cls){
@@ -131,6 +131,7 @@ function render(){
  names=(http||original)?data[run].methods:run==='catalogs'?['Original','Grouped']:['Files','ARD']
  labels=run==='http-web'?{both:'Both correct','python only':'Only without Exa','web only':'Only with Exa',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}:(http||original)?{both:'Both correct','plain only':'Only without Python','python only':'Only with Python',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}:run==='catalogs'?{...baseLabels,'Files only':'Original correct only','ARD only':'Grouped correct only'}:baseLabels
  document.querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.run===run))
+ if(http)labels={...labels,pending:'Pending'}
  const keys=Object.keys(labels).slice(0,4)
  const projection=run==='python'&&combined
  el('views').hidden=run!=='python'
@@ -151,7 +152,7 @@ function render(){
  const scored=rows.filter(r=>keys.includes(r.outcome)), n=scored.length
  el('model').textContent=titles[run]
  el('info').textContent=fmt(n)+' scored pairs of '+fmt(total)+' questions'
- el('excluded').textContent=fmt(counts.interrupted)+' interrupted · '+fmt(counts.review)+' awaiting review · '+fmt(total-rows.length)+(run==='lfm'?' without a result':run==='qwen'?' remaining to select':' remaining')
+ el('excluded').textContent=fmt(counts.interrupted)+' interrupted · '+fmt(counts.review)+' awaiting review · '+fmt(http?counts.pending:total-rows.length)+(run==='lfm'?' without a result':run==='qwen'?' remaining to select':' remaining')
  if(projection){
   el('info').textContent='Projected · '+fmt(total)+' questions'
   el('excluded').textContent=fmt(tested.size)+' scored Python pairs · '+fmt(rows.length-tested.size)+' baseline pairs only · '+fmt(total-rows.length)+' remaining to select'
@@ -200,7 +201,7 @@ function render(){
   add(box,'p','The matched settings exclude 661 earlier baseline pairs with shorter document excerpts. ARD fees cover search model calls. GPU time is billed separately.')
  }
  el('buckets').replaceChildren()
- el('filter').replaceChildren(new Option('All completed pairs',''))
+ el('filter').replaceChildren(new Option(http?'All 2,000 questions':'All completed pairs',''))
  for(const [k,label] of Object.entries(labels)){
   el('filter').add(new Option(label+' ('+fmt(counts[k])+')',k))
   if(!keys.includes(k))continue
@@ -226,7 +227,7 @@ function show(p){
   names.forEach((name,i)=>{
    const a=add(answers,'div','')
    add(a,'b',name+' · '+(grade[r.grades[i]]||r.grades[i])+(r.origin?' · '+r.origin[i]:''))
-   add(a,'div',r.answers[i]||'No saved answer')
+   add(a,'div',r.grades[i]==='pending'?'Awaiting trial result':r.answers[i]||'No saved answer')
   })
   if(r.reference){add(item,'b','Reference  ');item.append(r.reference)}
  }
@@ -240,7 +241,8 @@ function overview(snapshot,mode){
  for(const key of ['plain','python','web','ard','ardPython']){
   const r=group[key],n=r.n
   const accuracy=add(rows[0],'td',n?(100*r.correct/n).toFixed(1)+'%':'—')
-  add(accuracy,'small',n?fmt(r.correct)+' of '+fmt(n):key==='web'&&!snapshot.scorecard.all.web.n?snapshot['http-web'].phase:'No scores')
+  add(accuracy,'small',n?fmt(r.correct)+' correct':key==='web'&&!snapshot.scorecard.all.web.n?snapshot['http-web'].phase:'No scores')
+  add(accuracy,'small',fmt(n)+' / 2,000 scored')
   add(rows[1],'td',n?r.medianSeconds.toFixed(1)+' s':'—')
   add(rows[2],'td',n?'$'+r.cost.toFixed(4):'—')
  }
