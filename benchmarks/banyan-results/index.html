@@ -70,11 +70,11 @@ b{font-weight:600}
 <div class="row"><h2>Qwen4 comparison</h2><div role="group" aria-label="Questions included"><button id="allScores">All scored trials</button> <button id="sharedScores">Matched questions</button></div></div>
 <div class="scroll" tabindex="0" role="region" aria-label="Five methods compared">
 <table><thead><tr><th scope="col">Method</th><th scope="col">HTTP only</th><th scope="col">HTTP<br>+ Python</th><th scope="col">HTTP + Python<br>+ web search</th><th scope="col">ARD</th><th scope="col">ARD<br>+ Python</th></tr></thead>
-<tbody><tr id="accuracyRow"><th scope="row">Accuracy</th></tr><tr id="latencyRow"><th scope="row">Median latency</th></tr><tr id="costRow"><th scope="row">Est. cost per question</th></tr></tbody></table></div>
+<tbody><tr id="accuracyRow"><th scope="row">Accuracy</th></tr><tr id="latencyRow"><th scope="row">Median latency</th></tr><tr id="gpuRow"><th scope="row">GPU per question</th></tr><tr id="searchRow"><th scope="row">Search per question</th></tr><tr id="costRow"><th scope="row">Est. total per question</th></tr></tbody></table></div>
 <small id="scopeNote" aria-live="polite"></small>
 <details><summary>How these numbers are calculated</summary>
 <p>Accuracy counts fully correct answers. Each column uses measured trials, including misses and timeouts. Interrupted and ungraded trials are excluded. Matched questions have scores for every method with data. The detailed comparisons below can use different subsets or carry over earlier successes.</p>
-<p>Latency covers the whole trial, including tool calls. To compare costs at the same rental rate, we multiply mean trial time by $2 per GPU-hour and divide by 32 concurrent trials. We add recorded ARD fees. Estimates exclude setup, idle time, retries, storage and any Exa fees. They are not invoices.</p>
+<p>Latency covers the whole trial, including tool calls. To compare costs at the same rental rate, we multiply mean trial time by $2 per GPU-hour and divide by 32 concurrent trials. Search costs include recorded ARD fees or the <a href="https://exa.ai/pricing">Exa Auto list price</a> of $7 per 1,000 searches. Each recorded Exa call counts, including cache hits and repeated searches. This estimates commercial usage even when a call was free. Totals use unrounded amounts and exclude setup, idle time, separate retry trials and storage.</p>
 <p>ARD uses the original catalog. The HTTP runs let the model recover from blocked publisher requests. Earlier ARD runs treated some of those errors as interruptions. Each method targets the same 2,000 questions.</p>
 </details></section>
 <p id="intro">How often does a model answer a question correctly when it searches catalog files directly (Files) or uses Banyan’s ranked search (ARD)? Each question gets one trial with each method.</p>
@@ -236,7 +236,7 @@ function overview(snapshot,mode){
  const group=snapshot.scorecard[mode],matched=mode==='matched'
  el('allScores').setAttribute('aria-pressed',!matched)
  el('sharedScores').setAttribute('aria-pressed',matched)
- const rows=['accuracyRow','latencyRow','costRow'].map(el)
+ const rows=['accuracyRow','latencyRow','gpuRow','searchRow','costRow'].map(el)
  rows.forEach(row=>row.replaceChildren(row.firstElementChild))
  for(const key of ['plain','python','web','ard','ardPython']){
   const r=group[key],n=r.n
@@ -244,7 +244,11 @@ function overview(snapshot,mode){
   add(accuracy,'small',n?fmt(r.correct)+' correct':key==='web'&&!snapshot.scorecard.all.web.n?snapshot['http-web'].phase:'No scores')
   add(accuracy,'small',fmt(n)+' / 2,000 scored')
   add(rows[1],'td',n?r.medianSeconds.toFixed(1)+' s':'—')
-  add(rows[2],'td',n?'$'+r.cost.toFixed(4):'—')
+  const money=value=>n && Number.isFinite(value)?'$'+value.toFixed(4):'—'
+  add(rows[2],'td',money(r.gpuCost))
+  const search=add(rows[3],'td',money(r.ardFees+r.exaFees))
+  if(key==='web' && n && r.exaSearches!=null) add(search,'small',fmt(r.exaSearches)+' searches · '+(r.exaSearches/n).toFixed(2)+' per question')
+  add(rows[4],'td',money(r.cost)).style.fontWeight='700'
  }
  el('scopeNote').textContent=snapshot.date+' · '+(matched?'Same questions across methods with results.':'Each method includes its own scored questions. Sample sizes vary.')
  el('overview').hidden=false
