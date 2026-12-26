@@ -69,12 +69,12 @@ b{font-weight:600}
 <section id="overview" hidden aria-label="Qwen4 results by method">
 <div class="row"><h2>Qwen4 comparison</h2><div role="group" aria-label="Questions included"><button id="allScores">All scored trials</button> <button id="sharedScores">Matched questions</button></div></div>
 <div class="scroll" tabindex="0" role="region" aria-label="Five methods compared">
-<table><thead><tr><th scope="col">Method</th><th scope="col">HTTP only</th><th scope="col">HTTP<br>+ Python</th><th scope="col">HTTP + Python<br>+ Exa (OpenRouter)</th><th scope="col">ARD</th><th scope="col">ARD<br>+ Python</th></tr></thead>
+<table><thead><tr><th scope="col">Method</th><th scope="col">HTTP only</th><th scope="col">HTTP<br>+ Python</th><th scope="col">HTTP + Python<br>+ Exa</th><th scope="col">ARD</th><th scope="col">ARD<br>+ Python</th></tr></thead>
 <tbody><tr id="accuracyRow"><th scope="row">Accuracy</th></tr><tr id="latencyRow"><th scope="row">Median latency</th></tr><tr id="gpuRow"><th scope="row">Inference per question</th></tr><tr id="searchRow"><th scope="row">Search per question</th></tr><tr id="costRow"><th scope="row">Est. total per question</th></tr></tbody></table></div>
 <small id="scopeNote" aria-live="polite"></small>
 <details><summary>How these numbers are calculated</summary>
 <p>Accuracy counts fully correct answers. Each column uses measured trials, including misses and timeouts. Interrupted and ungraded trials are excluded. Matched questions have scores for every method with data. The detailed comparisons below can use different subsets or carry over earlier successes.</p>
-<p>Latency includes tool calls. The Exa column uses Qwen4 on OpenRouter. Its reported cost includes searches. We allocate <a href="https://openrouter.ai/tool/web-search/">$0.007 per Exa search</a> to search and the remainder to inference. Other columns estimate GPU cost from mean trial time at $2 per GPU-hour shared by 32 trials, plus recorded ARD fees where applicable. Provider differences can affect latency and cost. Totals use unrounded amounts and exclude setup, idle time, separate retry trials and storage.</p>
+<p>Latency includes tool calls. The Exa column combines Qwen4 trials on Nebius and OpenRouter. OpenRouter reports a total that includes search. We allocate <a href="https://openrouter.ai/tool/web-search/">$0.007 per Exa search</a> to search, including cache hits for comparison. For OpenRouter we subtract this amount from the reported total to calculate inference. Nebius trials estimate GPU cost from mean trial time at $2 per GPU-hour shared by 32 trials, plus recorded ARD fees where applicable. Provider differences can affect latency and cost. Totals use unrounded amounts and exclude setup, idle time, separate retry trials and storage.</p>
 <p>ARD uses the original catalog. The HTTP runs let the model recover from blocked publisher requests. Earlier ARD runs treated some of those errors as interruptions. Each method targets the same 2,000 questions.</p>
 </details></section>
 <p id="intro">How often does a model answer a question correctly when it searches catalog files directly (Files) or uses Banyan’s ranked search (ARD)? Each question gets one trial with each method.</p>
@@ -243,6 +243,7 @@ function overview(snapshot,mode){
   const accuracy=add(rows[0],'td',n?(100*r.correct/n).toFixed(1)+'%':'—')
   add(accuracy,'small',n?fmt(r.correct)+' correct':key==='web'&&!snapshot.scorecard.all.web.n?snapshot['http-web'].phase:'No scores')
   add(accuracy,'small',fmt(n)+' / 2,000 scored')
+  if(key==='web' && n && r.openrouterTrials!=null) add(accuracy,'small',fmt(n-r.openrouterTrials)+' Nebius · '+fmt(r.openrouterTrials)+' OpenRouter')
   add(rows[1],'td',n?r.medianSeconds.toFixed(1)+' s':'—')
   const money=value=>n && Number.isFinite(value)?'$'+value.toFixed(4):'—'
   add(rows[2],'td',money(r.gpuCost))
