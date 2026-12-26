@@ -262,7 +262,7 @@ async function init(){
  el('date').textContent='Snapshot · '+data.date
  data.overview=fmt(data.added)+' of 255 new questions selected from '+fmt(data.screened)+' completed pairs. '+(data.qwen.rows.length===2000?'All 2,000 questions are scored for Qwen4. ':'')+({preparing:'The Python comparison is preparing to resume.',waiting:'Python shows 661 previously scored pairs while the new run is pending.',running:'The Python comparison is running.',complete:'The Python comparison has finished.',stopped:'The Python comparison is paused.',provisioning:'The Python sandbox is starting.'}[data.pythonPhase]||'')
  try{
-  const snapshot=await (await fetch('http.json',{cache:'no-cache'})).json()
+  let snapshot=await (await fetch('http.json',{cache:'no-cache'})).json()
   if(snapshot.scorecard){
    el('allScores').onclick=()=>overview(snapshot,'all')
    el('sharedScores').onclick=()=>overview(snapshot,'matched')
@@ -278,6 +278,32 @@ async function init(){
   el('progress').after(link)
   window.addEventListener('hashchange',()=>link.hidden=location.hash.startsWith('#http'))
   link.hidden=location.hash.startsWith('#http')
+  async function refreshScores(){
+   if(document.hidden || snapshot['http-web']?.phase==='Complete')return
+   try{
+    const res=await fetch('http.json',{cache:'no-cache'})
+    if(!res.ok)return
+    const next=await res.json()
+    if(!next.scorecard || next.date===snapshot.date)return
+    snapshot=next
+    data.http=next.http
+    data['http-web']=next['http-web']
+    data.httpDate=next.date
+    data.baseline=next.baseline
+    link.textContent='Qwen4 HTTP and web search · '+fmt(data.baseline.trials)+' of 6,000 trials saved'
+    overview(next,el('sharedScores').getAttribute('aria-pressed')==='true'?'matched':'all')
+    if(run==='http'||run==='http-web'){
+     const f=el('filter').value,q=el('search').value,p=page
+     render()
+     el('filter').value=f
+     el('search').value=q
+     show(p)
+     if(p && !el('list').childElementCount)show(0)
+    }
+   }catch(e){console.warn('Keeping the last published scores.',e)}
+  }
+  setInterval(refreshScores,120000)
+  document.addEventListener('visibilitychange',refreshScores)
  }catch(e){if(location.hash.startsWith('#http'))data.overview='HTTP results unavailable. Please refresh the page.'}
  el('app').hidden=false
  document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>location.hash=b.dataset.run)
