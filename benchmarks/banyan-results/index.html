@@ -50,7 +50,7 @@ b{font-weight:600}
 #overview{margin:26px 0 32px;background:var(--panel);border-radius:12px;padding:20px}
 #overview h2{font-size:26px}
 #overview button{font-size:13px;padding:7px 11px}
-#overview table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:750px;font-variant-numeric:tabular-nums}
+#overview table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:920px;font-variant-numeric:tabular-nums}
 #overview th,#overview td{padding:11px 6px;text-align:center;border-bottom:1px solid var(--line);line-height:1.35}
 #overview th{font-size:13px;font-weight:600}
 #overview th:first-child{width:132px;text-align:left;position:sticky;left:0;background:var(--panel)}
@@ -68,13 +68,13 @@ b{font-weight:600}
 <h1>Finding the right data</h1>
 <section id="overview" hidden aria-label="Qwen4 results by method">
 <div class="row"><h2>Qwen4 comparison</h2><div role="group" aria-label="Questions included"><button id="allScores">All scored trials</button> <button id="sharedScores">Matched questions</button></div></div>
-<div class="scroll" tabindex="0" role="region" aria-label="Five methods compared">
-<table><thead><tr><th scope="col">Method</th><th scope="col">HTTP only</th><th scope="col">HTTP<br>+ Python</th><th scope="col">HTTP + Python<br>+ Exa</th><th scope="col">ARD</th><th scope="col">ARD<br>+ Python</th></tr></thead>
+<div class="scroll" tabindex="0" role="region" aria-label="Six methods compared">
+<table><thead><tr><th scope="col">Method</th><th scope="col">HTTP only</th><th scope="col">HTTP<br>+ Python</th><th scope="col">HTTP + Python<br>+ Exa</th><th scope="col">HTTP + Python<br>+ Parallel Fast</th><th scope="col">ARD</th><th scope="col">ARD<br>+ Python</th></tr></thead>
 <tbody><tr id="accuracyRow"><th scope="row">Accuracy</th></tr><tr id="latencyRow"><th scope="row">Median latency</th></tr><tr id="gpuRow"><th scope="row">Inference per question</th></tr><tr id="searchRow"><th scope="row">Search per question</th></tr><tr id="costRow"><th scope="row">Est. total per question</th></tr></tbody></table></div>
 <small id="scopeNote" aria-live="polite"></small>
 <details><summary>How these numbers are calculated</summary>
 <p>Accuracy counts fully correct answers. Each column uses measured trials, including misses and timeouts. Interrupted and ungraded trials are excluded. Matched questions have scores for every method with data. The detailed comparisons below can use different subsets or carry over earlier successes.</p>
-<p>Latency includes tool calls. The Exa column combines Qwen4 trials on Nebius and OpenRouter. OpenRouter reports a total that includes search. We allocate <a href="https://openrouter.ai/tool/web-search/">$0.007 per Exa search</a> to search, including cache hits for comparison. For OpenRouter we subtract this amount from the reported total to calculate inference. Nebius trials estimate GPU cost from mean trial time at $2 per GPU-hour shared by 32 trials, plus recorded ARD fees where applicable. Provider differences can affect latency and cost. Totals use unrounded amounts and exclude setup, idle time, separate retry trials and storage.</p>
+<p>Latency includes tool calls. The Exa column combines Qwen4 trials on Nebius and OpenRouter. OpenRouter reports a total that includes search. We allocate <a href="https://openrouter.ai/tool/web-search/">$0.007 per Exa search</a> to search, including cache hits for comparison. For OpenRouter we subtract this amount from the reported total to calculate inference. Parallel Fast uses <a href="https://docs.parallel.ai/search/modes">$0.001 per search</a>. Nebius trials estimate GPU cost from mean trial time at $2 per GPU-hour shared by 32 trials, plus recorded ARD fees where applicable. Provider differences can affect latency and cost. Totals use unrounded amounts and exclude setup, idle time, separate retry trials and storage.</p>
 <p>ARD uses the original catalog. The HTTP runs let the model recover from blocked publisher requests. Earlier ARD runs treated some of those errors as interruptions. Each method targets the same 2,000 questions.</p>
 </details></section>
 <p id="intro">How often does a model answer a question correctly when it searches catalog files directly (Files) or uses Banyan’s ranked search (ARD)? Each question gets one trial with each method.</p>
@@ -82,7 +82,7 @@ b{font-weight:600}
 <div id="app" hidden>
 <p id="progress" role="status"></p>
 <div id="runs" role="group" aria-label="Experiment">
-<button data-run="qwen">Qwen4</button><button data-run="python">Qwen4 + Python</button><button hidden id="catalogs" data-run="catalogs">Catalog comparison</button><button hidden id="inkling" data-run="inkling">Inkling · Original ARD</button><button hidden data-run="http">Qwen4 · HTTP only</button><button hidden data-run="http-web">Qwen4 · Python + Exa</button><button data-run="lfm">LFM3 · Stopped</button>
+<button data-run="qwen">Qwen4</button><button data-run="python">Qwen4 + Python</button><button hidden id="catalogs" data-run="catalogs">Catalog comparison</button><button hidden id="inkling" data-run="inkling">Inkling · Original ARD</button><button hidden data-run="http">Qwen4 · HTTP only</button><button hidden data-run="http-web">Qwen4 · Python + Exa</button><button hidden data-run="http-parallel">Qwen4 · Python + Parallel Fast</button><button data-run="lfm">LFM3 · Stopped</button>
 </div>
 <div id="views" hidden><button id="combined">Keep baseline successes</button> <button id="measured">Python trials only</button></div>
 <section id="summary">
@@ -109,7 +109,7 @@ b{font-weight:600}
 <script>
 const el=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US')
 const baseLabels={both:'Both correct','Files only':'Files correct only','ARD only':'ARD correct only',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}
-const titles={http:'Qwen4 · HTTP only','http-web':'Qwen4 · Python with and without Exa',inkling:'Inkling-2-mini · Original ARD',catalogs:'ARD with Python · Catalog comparison',qwen:'Qwen4 35B A3B',python:'Qwen4 with Python',lfm:'LFM3 1.7B'}
+const titles={'http-parallel':'Qwen4 · Python with and without Parallel Fast',http:'Qwen4 · HTTP only','http-web':'Qwen4 · Python with and without Exa',inkling:'Inkling-2-mini · Original ARD',catalogs:'ARD with Python · Catalog comparison',qwen:'Qwen4 35B A3B',python:'Qwen4 with Python',lfm:'LFM3 1.7B'}
 const grade={pending:'Pending',full:'Correct',wrong:'Wrong',none:'No answer',partial:'Partial',partly:'Partial',ungraded:'Ungraded'}
 let labels=baseLabels,names,data,run,page=0,combined=true,visibleRows
 const size=25
@@ -120,16 +120,18 @@ const defaultIntro=el('intro').textContent
 function render(){
  run=Object.hasOwn(titles,location.hash.slice(1))?location.hash.slice(1):'qwen'
  if(!data[run])run='qwen'
- const http=run==='http'||run==='http-web'
+ const http=run.startsWith('http')
+ const searchKey=run==='http-parallel'?'parallel':run==='http-web'?'web':null
+ const engine=searchKey==='parallel'?'Parallel Fast':'Exa'
  el('date').textContent='Snapshot · '+(http?data.httpDate:data.date)
- el('progress').textContent=http?fmt(data.baseline.trials)+' of 6,000 Qwen4 trials saved · '+fmt(data.baseline.active)+' in progress · '+fmt(data.baseline.retried)+' of '+fmt(data.baseline.reruns)+' interrupted trials rerun':data.overview
+ el('progress').textContent=http?fmt(data.baseline.trials)+' of 8,000 Qwen4 trials saved · '+fmt(data.baseline.active)+' in progress · '+fmt(data.baseline.retried)+' of '+fmt(data.baseline.reruns)+' interrupted trials rerun':data.overview
  const download=el('questions').querySelector('a[href$="results.json"],a[href$="http.json"]')
  download.href=http?'http.json':'results.json'
  el('method').hidden=http
  const original=run==='inkling' && data.inkling.catalog==='original'
- el('intro').textContent=run==='http-web'?'Does web search improve Qwen4’s answers? Both versions have cached HTTP access and sandboxed Python. The second also has Exa search. Neither has catalog access.':http?'Can the model find and use public data with HTTP GET and POST alone? Both versions use the same cached proxy, without catalog access, ARD or a search tool. One version can also run sandboxed Python.':original?'Does sandboxed Python help Inkling answer questions with the original ARD catalog? Both trials use the same ranked search and cached HTTP access.':defaultIntro
+ el('intro').textContent=searchKey?'Does web search improve Qwen4’s answers? Both versions have cached HTTP access and sandboxed Python. The second also has '+engine+' search. Neither has catalog access.':http?'Can the model find and use public data with HTTP GET and POST alone? Both versions use the same cached proxy, without catalog access, ARD or a search tool. One version can also run sandboxed Python.':original?'Does sandboxed Python help Inkling answer questions with the original ARD catalog? Both trials use the same ranked search and cached HTTP access.':defaultIntro
  names=(http||original)?data[run].methods:run==='catalogs'?['Original','Grouped']:['Files','ARD']
- labels=run==='http-web'?{both:'Both correct','python only':'Only without Exa','web only':'Only with Exa',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}:(http||original)?{both:'Both correct','plain only':'Only without Python','python only':'Only with Python',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}:run==='catalogs'?{...baseLabels,'Files only':'Original correct only','ARD only':'Grouped correct only'}:baseLabels
+ labels=searchKey?{both:'Both correct','python only':'Only without '+engine,[searchKey+' only']:'Only with '+engine,neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}:(http||original)?{both:'Both correct','plain only':'Only without Python','python only':'Only with Python',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}:run==='catalogs'?{...baseLabels,'Files only':'Original correct only','ARD only':'Grouped correct only'}:baseLabels
  document.querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.run===run))
  if(http)labels={...labels,pending:'Pending'}
  const keys=Object.keys(labels).slice(0,4)
@@ -178,7 +180,7 @@ function render(){
  }
  if(http){
   const r=data[run]
-  el('comparison').textContent=r.phase+' · '+(run==='http-web'?fmt(r.counts.python)+' Python trials without Exa · '+fmt(r.counts.web)+' with Exa':fmt(r.counts.plain)+' trials without Python · '+fmt(r.counts.python)+' with Python')+'. Accuracy uses only questions scored in both versions. HTTP errors are returned to the model so it can keep trying for up to 80 steps or 20 minutes.'
+  el('comparison').textContent=r.phase+' · '+(searchKey?fmt(r.counts.python)+' Python trials without '+engine+' · '+fmt(r.counts[searchKey])+' with '+engine:fmt(r.counts.plain)+' trials without Python · '+fmt(r.counts.python)+' with Python')+'. Accuracy uses only questions scored in both versions. HTTP errors are returned to the model so it can keep trying for up to 80 steps or 20 minutes.'
  }
  if(original){
   const r=data.inkling
@@ -238,17 +240,17 @@ function overview(snapshot,mode){
  el('sharedScores').setAttribute('aria-pressed',matched)
  const rows=['accuracyRow','latencyRow','gpuRow','searchRow','costRow'].map(el)
  rows.forEach(row=>row.replaceChildren(row.firstElementChild))
- for(const key of ['plain','python','web','ard','ardPython']){
-  const r=group[key],n=r.n
+ for(const key of ['plain','python','web','parallel','ard','ardPython']){
+  const r=group[key]||{n:0},n=r.n
   const accuracy=add(rows[0],'td',n?(100*r.correct/n).toFixed(1)+'%':'—')
-  add(accuracy,'small',n?fmt(r.correct)+' correct':key==='web'&&!snapshot.scorecard.all.web.n?snapshot['http-web'].phase:'No scores')
+  add(accuracy,'small',n?fmt(r.correct)+' correct':['web','parallel'].includes(key)&&!snapshot.scorecard.all[key]?.n?(snapshot['http-'+key]?.phase||'Queued'):'No scores')
   add(accuracy,'small',fmt(n)+' / 2,000 scored')
   if(key==='web' && n && r.openrouterTrials!=null) add(accuracy,'small',fmt(n-r.openrouterTrials)+' Nebius · '+fmt(r.openrouterTrials)+' OpenRouter')
   add(rows[1],'td',n?r.medianSeconds.toFixed(1)+' s':'—')
   const money=value=>n && Number.isFinite(value)?'$'+value.toFixed(4):'—'
   add(rows[2],'td',money(r.gpuCost))
-  const search=add(rows[3],'td',money(r.ardFees+r.exaFees))
-  if(key==='web' && n && r.exaSearches!=null) add(search,'small',fmt(r.exaSearches)+' searches · '+(r.exaSearches/n).toFixed(2)+' per question')
+  const search=add(rows[3],'td',money(r.ardFees+r.exaFees+(r.parallelFees||0)))
+  if(['web','parallel'].includes(key) && n && r.searchCount!=null) add(search,'small',fmt(r.searchCount)+' searches · '+(r.searchCount/n).toFixed(2)+' per question')
   add(rows[4],'td',money(r.cost)).style.fontWeight='700'
  }
  el('scopeNote').textContent=snapshot.date+' · '+(matched?'Same questions across methods with results.':'Each method includes its own scored questions. Sample sizes vary.')
@@ -269,17 +271,18 @@ async function init(){
    overview(snapshot,'all')
   }
   data.http=snapshot.http
+  data['http-parallel']=snapshot['http-parallel']
   data['http-web']=snapshot['http-web']
   data.httpDate=snapshot.date
   data.baseline=snapshot.baseline
   for(const b of document.querySelectorAll('[data-run^="http"]'))b.hidden=!data[b.dataset.run]
-  const link=add(el('progress').parentNode,'a','Qwen4 HTTP and web search · '+fmt(data.baseline.trials)+' of 6,000 trials saved')
+  const link=add(el('progress').parentNode,'a','Qwen4 HTTP and web search · '+fmt(data.baseline.trials)+' of 8,000 trials saved')
   link.href='#http'
   el('progress').after(link)
   window.addEventListener('hashchange',()=>link.hidden=location.hash.startsWith('#http'))
   link.hidden=location.hash.startsWith('#http')
   async function refreshScores(){
-   if(document.hidden || snapshot['http-web']?.phase==='Complete')return
+   if(document.hidden || snapshot['http-parallel']?.phase==='Complete')return
    try{
     const res=await fetch('http.json',{cache:'no-cache'})
     if(!res.ok)return
@@ -287,12 +290,13 @@ async function init(){
     if(!next.scorecard || next.date===snapshot.date)return
     snapshot=next
     data.http=next.http
+    data['http-parallel']=next['http-parallel']
     data['http-web']=next['http-web']
     data.httpDate=next.date
     data.baseline=next.baseline
-    link.textContent='Qwen4 HTTP and web search · '+fmt(data.baseline.trials)+' of 6,000 trials saved'
+    link.textContent='Qwen4 HTTP and web search · '+fmt(data.baseline.trials)+' of 8,000 trials saved'
     overview(next,el('sharedScores').getAttribute('aria-pressed')==='true'?'matched':'all')
-    if(run==='http'||run==='http-web'){
+    if(run.startsWith('http')){
      const f=el('filter').value,q=el('search').value,p=page
      render()
      el('filter').value=f
