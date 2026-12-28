@@ -114,6 +114,15 @@ const titles={'http-advanced':'Qwen4 · HTTP with and without Parallel Advanced'
 const grade={pending:'Pending',full:'Correct',wrong:'Wrong',none:'No answer',partial:'Partial',partly:'Partial',ungraded:'Ungraded'}
 let labels=baseLabels,names,data,run,page=0,combined=true,visibleRows
 const size=25
+// Keep each question in the same relative position across tabs until reload.
+const questionRanks=new Map()
+function displayOrder(rows){
+ for(const row of rows){
+  const id=String(row.id)
+  if(!questionRanks.has(id))questionRanks.set(id,Math.random())
+ }
+ return rows.slice().sort((a,b)=>questionRanks.get(String(a.id))-questionRanks.get(String(b.id)))
+}
 function add(parent,tag,text,cls){
  const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e
 }
@@ -151,7 +160,7 @@ function render(){
   const outcome=x==='full'?(y==='full'?'both':'Files only'):(y==='full'?'ARD only':'neither')
   return {...r,grades,answers,origin,outcome}
  })
- const total=data[run].total, rows=visibleRows=projection?merged:data[run].rows, counts=Object.fromEntries(Object.keys(labels).map(k=>[k,rows.filter(r=>r.outcome===k).length]))
+ const total=data[run].total, rows=projection?merged:data[run].rows, counts=Object.fromEntries(Object.keys(labels).map(k=>[k,rows.filter(r=>r.outcome===k).length]))
  const scored=rows.filter(r=>keys.includes(r.outcome)), n=scored.length
  el('model').textContent=titles[run]
  el('info').textContent=fmt(n)+' scored pairs of '+fmt(total)+' questions'
@@ -212,6 +221,7 @@ function render(){
   add(b,'strong',fmt(counts[k]));b.append(label);b.dataset.key=k
   b.onclick=()=>{el('filter').value=el('filter').value===k?'':k;show(0)}
  }
+ visibleRows=displayOrder(rows)
  el('search').value='';show(0)
 }
 function show(p){
