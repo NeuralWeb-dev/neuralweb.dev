@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>CCI · Liquid calibration</title><link rel="stylesheet" href="ultra-calibration-20261227.css"></head>
+<body><header><b>CCI <i>/</i> Model evaluation</b><nav><a href="../">Full dashboard</a><a href="#evaluation">Holdout</a><a href="#fit">Calibration</a><a href="#cases">Conversations</a><a href="ultra-calibration-20261227.json" id="download" hidden>JSON ↓</a></nav></header>
+<main><section id="evaluation"><div class="caption" id="state">December 27, 2026</div>
+<h1>Does calibration help Liquid?</h1>
+<p id="lead">D1.3 Ultra and Jev 1.14 face the same 1,000 revised holdout conversations.</p><div id="scores"></div><div id="progress"></div><div id="domain"></div></section>
+<section id="fit"><div class="caption">Original benchmark only</div><h2>Choosing the setting</h2>
+<p>Each run uses one exponent for all choices. A power of 1 leaves scores unchanged. Higher powers put more weight on the top choice, without changing the ranking. CCI keeps its existing cutoffs, prompts and review requirements.</p>
+<div id="settings"></div><p class="hint">The original benchmark has 1,000 scripts. The comparison uses the same 967 cases graded in the previous Jev run. The other 33 were unscored at the review link. A case that became unscorable on Liquid contributes no pass. We chose the setting with the most passes, breaking ties by fewer wrong offers, then the lower power.</p></section>
+<section id="cases" hidden><div class="caption">Revised holdout only</div><h2>Compare the conversations</h2>
+<p class="hint">A pass means the automated checks succeeded, including after clarification. A wrong offer can be an incorrect draft or an outdated proposal. Stuck includes incomplete requests and unanswered questions. The benchmark stops at review links and never submits an approval.</p>
+<div class="controls"><select id="subset" aria-label="Filter cases"><option value="changed">Changed after calibration</option><option value="gained">Gained after calibration</option><option value="lost">Lost after calibration</option><option value="jevlost">Jev passes, calibrated Liquid misses</option><option value="jevgain">Calibrated Liquid passes, Jev misses</option><option value="bothmiss">Both miss</option><option value="calmiss">All calibrated Liquid misses</option><option value="all">All 1,000</option></select>
+<select id="category" aria-label="Activity"><option value="">All activities</option><option value="sal">Salon</option><option value="shop">Shopping</option><option value="res">Restaurant</option><option value="yog">Yoga</option></select><input id="search" placeholder="Search customer words or ID" aria-label="Search cases" type="search"></div>
+<p id="count" class="hint" aria-live="polite"></p><div id="rows"></div></section>
+<footer>Model calls used OpenRouter. Shopify queries read live storefronts. Salon and yoga used booking simulators. Restaurant replies used the published menu. Latency includes the interpreter, providers and retries during parallel runs. Cost is reported inference spend in USD for each complete evaluation.</footer></main>
+<script src="ultra-calibration-20261227.js"></script></body></html>

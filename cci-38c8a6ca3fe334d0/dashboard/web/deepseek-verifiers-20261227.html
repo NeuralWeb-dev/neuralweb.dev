@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CCI · DeepSeek verification</title>
+<link rel="stylesheet" href="ultra-calibration-20261227.css">
+<link rel="stylesheet" href="verification-models-20261227.css">
+<link rel="stylesheet" href="verification-independence-20261227.css">
+<link rel="stylesheet" href="deepseek-verifiers-20261227.css">
+<script src="deepseek-verifiers-20261227.js" defer></script>
+<header><b>CCI <i>/</i> DeepSeek verification</b><nav><a href="../">Full dashboard</a><a href="#weights">Model weights</a><a href="flagged-tools-20261227.html">Model plus tools</a><a href="deepseek-verifiers-20261227.json" download>Download JSON</a></nav></header>
+<main>
+<section>
+<div class="caption">Revised holdout · 1,000 customer scripts</div>
+<h1>How does DeepSeek compare?</h1>
+<p id="lead">Loading results…</p>
+<div class="controls"><label>First reviewer for both runs <select id="first"></select></label>
+<label>Review method <select id="mode"><option value="both">Require both flags</option><option value="either">Accept either flag</option><option value="alone">Second model alone</option></select></label></div>
+<div class="scroll"><table>
+<thead><tr><th rowspan="2">Verifier</th><th rowspan="2">Prompt</th><th colspan="2">CCI with Jev</th><th colspan="2">CCI with calibrated Liquid</th></tr>
+<tr><th>Caught / 51</th><th>False positives</th><th>Caught / 58</th><th>False positives</th></tr></thead>
+<tbody id="compare"></tbody></table></div>
+<p class="hint">Both runs used the same 1,000 customer scripts. Each has its own conversations and automated grades. Select a count to see the underlying exchanges. Use the explorer below to inspect individual decisions.</p>
+</section>
+<section>
+<h2>Reviewers and cost</h2>
+<div class="controls"><label>Conversation source <select id="arm"><option value="jev">CCI with Jev</option><option value="calibrated">CCI with calibrated Liquid</option></select></label>
+</div>
+<p id="intro" class="hint"></p>
+<div class="scroll"><table><thead><tr><th>Verifier</th><th>Review</th><th>Failures caught</th><th>False positives</th><th>Precision</th><th>Cost / 1,000</th></tr></thead><tbody id="scores"></tbody></table></div>
+<p class="hint">Select a count to review the conversations. A false positive is a flag on a benchmark pass, including a pass after clarification. Precision is the fraction of flags that match a benchmark failure. Costs use reported API charges in US dollars and simulate which calls would be needed. An asterisk indicates an unpriced attempt.</p>
+<details id="dependence"><summary>How often do both verifiers make the same mistake?</summary>
+<div class="report">
+<p>These counts compare each model with the selected first verifier. The expected overlap for independent flags is the product of the two flag counts divided by the number of cases in that group. We calculate it separately for false alarms on passing cases and missed failures on failing cases.</p>
+<div class="scroll"><table><thead><tr><th>Second verifier</th><th>Shared false alarms</th><th>Expected</th><th>Shared misses</th><th>Expected</th></tr></thead><tbody id="overlap"></tbody></table></div>
+<p class="hint">Shared problems in the transcript and imperfect automated grades can make errors overlap. These comparisons are exploratory. The two runs use the same scripts and are scored separately.</p>
+</div></details>
+<details><summary>How each model reviewed the conversation</summary>
+<div class="report"><p>All verifiers saw only the visible conversation, date, business type, displayed products and presence of a review link. They had no access to the interpreter, reference answers, grades or another verifier’s output. We used all 1,000 transcripts in each run, including the conversations the first verifier cleared.</p>
+<p>The five checks cover omissions, conflicting details, ignored changes, unanswered questions and lack of progress. Any yes counts once. The separate outcome review compares what the customer requested with what the business delivered. Only a conflict or an unfulfilled request counts as an error.</p>
+<blockquote id="prompt"></blockquote>
+<p class="hint">DeepSeek V4.1 Flash 1214 previously ran the five checks. We verified the original requests and reused those results. The two V4 Pro reviews and the Flash outcome review ran on all the same saved conversations. Other models retain their previous verdicts. Only the first valid answer was accepted for each request. A conflicting or unfulfilled outcome counts as an error. An unclear verdict does not independently confirm an error.</p></div></details>
+</section>
+<section id="review">
+<div class="caption">Inspect the evidence</div><h2 id="heading">Conversations</h2>
+<div class="controls"><select id="model" aria-label="Second model"></select>
+<select id="filter" aria-label="Outcome"><option value="caught">Failures caught</option><option value="fp">False positives</option><option value="sharedMiss">Both missed</option><option value="new">Only second model caught</option><option value="removed">False positives removed by second model</option><option value="lost">Only first verifier caught</option><option value="added">Extra false positives from second model</option><option value="all">All conversations</option></select>
+<input id="search" type="search" placeholder="Find an ID or phrase" aria-label="Search transcripts"></div>
+<p id="hint" class="hint"></p>
+<div id="cases"></div></section>
+<section id="weights"><div class="caption">Model sources</div><h2>Downloadable weights</h2><p>Both DeepSeek variants have MIT-licensed weights. The other candidates have Apache 2.0 weights. The Liquid first stage is included as a reference. Select an open first verifier to assess a pair of open models. Inference ran through OpenRouter.</p><ul id="sources"></ul></section>
+<footer>No transactions were executed. The transcripts and original grades are unchanged.</footer>
+</main></html>

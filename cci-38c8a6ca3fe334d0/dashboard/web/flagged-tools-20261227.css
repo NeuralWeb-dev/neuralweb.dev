@@ -1,0 +1,17 @@
+#list>details>summary{grid-template-columns:90px minmax(0,1fr) auto}
+#list>details>summary b{font-variant-numeric:tabular-nums}
+#list>details>summary div{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#list>details>summary small{margin-right:10px}
+#list>details{scroll-margin:16px}
+#list>details[open]>summary div{white-space:normal;overflow-wrap:anywhere}
+#list article{min-width:0}
+#list h3{font:normal 23px Georgia,serif;margin:12px 0}
+#list pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:10px;font-size:12px;background:#f6f7f5}
+#list .trace{margin-top:8px}
+#list .problem{color:var(--brick);font-size:14px;margin:5px 0}
+#list .proposal{font-size:14px;background:#f4f5f0;padding:8px;margin:5px 0}
+#list .turn b{font-size:12px;color:var(--grey)}
+#usage{border-left:3px solid var(--green);padding-left:12px}
+#usage p{margin:4px 0}
+#cases{scroll-margin:20px}
+@media(max-width:850px){#list>details>summary{grid-template-columns:80px minmax(0,1fr)}}

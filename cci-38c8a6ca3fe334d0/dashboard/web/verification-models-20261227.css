@@ -1,0 +1,25 @@
+.controls label{font-size:14px;color:var(--grey)}
+.controls label select{margin-left:5px}
+#scores tr.selected{background:#ebf3ea}
+#scores a{font-weight:600}
+#scores .metric{display:block;font-size:12px;color:var(--grey)}
+#scores td{line-height:1.4}
+#scores td:first-child{font-weight:580}
+#scores td:nth-child(2) a{color:#00694e}
+#scores td:nth-child(4) a{color:#934018}
+.grid{grid-template-columns:1fr 1.05fr;gap:18px}
+article{min-width:0}
+.report td,.report th{padding:9px 11px}
+.report p{margin:6px 0}
+.report table.decisions{white-space:normal}
+.decisions th:last-child,.decisions td:last-child{text-align:left}
+.decisions td:first-child{min-width:120px}
+#cases summary b{font-size:14px;font-variant-numeric:tabular-nums}
+#cases summary{font-size:15px}
+#cases details{scroll-margin-top:10px}
+blockquote{margin:15px 0;background:#f6f8f4;border-left:3px solid #568470;padding:10px 15px;max-width:90ch}
+#questions{max-width:90ch}
+#questions li{margin:9px 0}
+#questions small{display:block}
+#review{scroll-margin-top:20px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.controls label select{display:block;margin:4px 0}#cases summary span{justify-self:start}.report{padding:10px}}
