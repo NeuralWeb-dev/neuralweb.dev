@@ -109,10 +109,18 @@ b{font-weight:600}
 </main>
 <script>
 const el=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US')
-const baseLabels={both:'Both correct','Files only':'Files correct only','ARD only':'ARD correct only',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}
+function outcomeLabels([left,right],[first,second]){
+ return {
+  both:'Correct with '+left+' and '+right,
+  [first+' only']:left+' correct, '+right+' missed',
+  [second+' only']:right+' correct, '+left+' missed',
+  neither:'Missed by '+left+' and '+right,
+  interrupted:'Interrupted',review:'Needs review'
+ }
+}
 const titles={'http-advanced':'Qwen4 · HTTP with and without Parallel Advanced','http-parallel':'Qwen4 · HTTP with and without Parallel Fast',http:'Qwen4 · HTTP only','http-web':'Qwen4 · HTTP with and without Exa',inkling:'Inkling-2-mini · Original ARD',catalogs:'ARD · Catalog comparison',qwen:'Qwen4 35B A3B',python:'Qwen4 with Python',lfm:'LFM3 1.7B'}
 const grade={pending:'Pending',full:'Correct',wrong:'Wrong',none:'No answer',partial:'Partial',partly:'Partial',ungraded:'Ungraded'}
-let labels=baseLabels,names,data,run,page=0,combined=true,visibleRows
+let labels,names,data,run,page=0,combined=true,visibleRows
 const size=25
 // Keep each question in the same relative position across tabs until reload.
 const questionRanks=new Map()
@@ -141,7 +149,14 @@ function render(){
  const original=run==='inkling' && data.inkling.catalog==='original'
  el('intro').textContent=searchKey?'Does web search improve Qwen4’s answers? Both versions have cached HTTP access and sandboxed Python. The second also has '+engine+' search. Neither has catalog access.':http?'Can the model find and use public data with HTTP GET and POST alone? Both versions use the same cached proxy, without catalog access, ARD or a search tool. One version can also run sandboxed Python.':original?'Does sandboxed Python help Inkling answer questions with the original ARD catalog? Both trials use the same ranked search and cached HTTP access.':defaultIntro
  names=(http||original)?data[run].methods:run==='catalogs'?['Original','Grouped']:['Files','ARD']
- labels=searchKey?{both:'Both correct','python only':'Only without '+engine,[searchKey+' only']:'Only with '+engine,neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}:(http||original)?{both:'Both correct','plain only':'Only without Python','python only':'Only with Python',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}:run==='catalogs'?{...baseLabels,'Files only':'Original correct only','ARD only':'Grouped correct only'}:baseLabels
+ const variants=searchKey?['python',searchKey]:(http||original)?['plain','python']:['Files','ARD']
+ labels=outcomeLabels(names,variants)
+ if(variants[0]==='plain')Object.assign(labels,{
+  both:'Correct with and without Python',
+  'plain only':'Correct only without Python',
+  'python only':'Correct only with Python',
+  neither:'Missed with and without Python'
+ })
  document.querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.run===run))
  if(http)labels={...labels,pending:'Pending'}
  const keys=Object.keys(labels).slice(0,4)
