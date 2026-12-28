@@ -76,7 +76,7 @@ b{font-weight:600}
 <details><summary>How these numbers are calculated</summary>
 <p>Accuracy counts fully correct answers. Each column uses measured trials, including misses and timeouts. We reviewed answers the automatic grader could not parse against the original answer keys. The full view counts interruptions without an answer as misses. The matched view excludes those questions from every column. The detailed comparisons below can use different subsets or carry over earlier successes.</p>
 <p>Latency includes tool calls. The Exa column combines Qwen4 trials on Nebius and OpenRouter. OpenRouter reports a total that includes search. We allocate <a href="https://openrouter.ai/tool/web-search/">$0.007 per Exa search</a> to search, including cache hits for comparison. For OpenRouter we subtract this amount from the reported total to calculate inference. <a href="https://docs.parallel.ai/search/modes">Parallel search rates</a> are $0.001 for Fast and $0.005 for Advanced. Nebius trials estimate GPU cost from mean trial time at $2 per GPU-hour shared by 32 trials, plus recorded ARD fees where applicable. Provider differences can affect latency and cost. Totals use unrounded amounts and exclude setup, idle time, separate retry trials and storage.</p>
-<p>ARD uses the original catalog. The HTTP runs let the model recover from blocked publisher requests. Earlier ARD runs treated some of those errors as interruptions. Each method targets the same 2,000 questions.</p>
+<p>ARD uses the original catalog. The HTTP runs let the model recover from blocked publisher requests. The original ARD run stopped on some HTTP errors. We reran only the 58 interrupted ARD trials with Python, returning HTTP and DNS errors to the model so it could keep trying. Each score uses the completed attempt.</p>
 </details></section>
 <p id="intro">How often does a model answer a question correctly when it searches catalog files directly (Files) or uses Banyan’s ranked search (ARD)? Each question gets one trial with each method.</p>
 <small id="date">Loading results…</small>
@@ -201,7 +201,7 @@ function render(){
   const ids=new Set(scored.map(r=>r.id)), before=data.qwen.rows.filter(r=>ids.has(r.id))
   const hits=(rs,i)=>rs.filter(r=>r.grades[i]==='full').length
   const either=rs=>rs.filter(r=>r.grades.includes('full')).length
-  el('comparison').textContent='Python was available to both methods. On the same '+n+' scored pairs, Files went from '+hits(before,0)+' to '+hits(scored,0)+' correct and ARD from '+hits(before,1)+' to '+hits(scored,1)+'. At least one method answered correctly on '+either(before)+' questions before and '+either(scored)+' with Python available.'
+  el('comparison').textContent='This comparison includes only completed Files and ARD pairs. The main table includes all completed ARD trials, even when Files was interrupted. On the same '+n+' scored pairs, Files went from '+hits(before,0)+' to '+hits(scored,0)+' correct and ARD from '+hits(before,1)+' to '+hits(scored,1)+'. At least one method answered correctly on '+either(before)+' questions before and '+either(scored)+' with Python available.'
  }
  if(http){
   const r=data[run]
@@ -228,7 +228,7 @@ function render(){
   add(box,'p','The matched settings exclude 661 earlier baseline pairs with shorter document excerpts. ARD fees cover search model calls. GPU time is billed separately.')
  }
  el('buckets').replaceChildren()
- el('filter').replaceChildren(new Option(http?'All 2,000 questions':'All completed pairs',''))
+ el('filter').replaceChildren(new Option('All questions',''))
  for(const [k,label] of Object.entries(labels)){
   el('filter').add(new Option(label+' ('+fmt(counts[k])+')',k))
   if(!keys.includes(k))continue
@@ -268,9 +268,9 @@ function overview(snapshot,mode){
  rows.forEach(row=>row.replaceChildren(row.firstElementChild))
  for(const key of ['plain','python','web','parallel','advanced','ardPython']){
   const r=group[key]||{n:0},n=r.n
-  const accuracy=add(rows[0],'td',n?(100*r.correct/n).toFixed(1)+'%':'—')
+  const accuracy=add(rows[0],'td',n?(Math.round(1000*r.correct/n)/10).toFixed(1)+'%':'—')
   add(accuracy,'small',n?fmt(r.correct)+' correct':['web','parallel','advanced'].includes(key)&&!snapshot.scorecard.all[key]?.n?(snapshot['http-'+key]?.phase||'Queued'):'No scores')
-  add(accuracy,'small',fmt(n)+' / 2,000 included')
+  add(accuracy,'small',fmt(n)+' / 2,000 scored')
   if(r.interrupted) add(accuracy,'small',fmt(r.interrupted)+' interrupted')
   if(key==='web' && n && r.openrouterTrials!=null) add(accuracy,'small',fmt(n-r.openrouterTrials)+' Nebius · '+fmt(r.openrouterTrials)+' OpenRouter')
   add(rows[1],'td',n?r.medianSeconds.toFixed(1)+' s':'—')
@@ -280,7 +280,9 @@ function overview(snapshot,mode){
   if(['web','parallel','advanced'].includes(key) && n && r.searchCount!=null) add(search,'small',fmt(r.searchCount)+' searches · '+(r.searchCount/n).toFixed(2)+' per question')
   add(rows[4],'td',money(r.cost)).style.fontWeight='700'
  }
- el('scopeNote').textContent=snapshot.date+' · '+(matched?'Questions completed by all six methods. The matched view excludes '+fmt(snapshot.scorecard.all.ardPython.interrupted)+' interrupted ARD trials.':'All 2,000 questions per method. Interruptions without an answer count as misses.')
+ const complete=Object.values(snapshot.scorecard.matched).every(r=>r.n===2000)
+ el('sharedScores').parentElement.hidden=complete
+ el('scopeNote').textContent=snapshot.date+' · '+(complete?'All six methods completed the same 2,000 questions.':matched?'Questions completed by all six methods. The matched view excludes '+fmt(snapshot.scorecard.all.ardPython.interrupted)+' interrupted ARD trials.':'All 2,000 questions per method. Interruptions without an answer count as misses.')
  el('overview').hidden=false
 }
 async function init(){
