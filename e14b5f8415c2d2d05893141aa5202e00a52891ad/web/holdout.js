@@ -54,12 +54,42 @@ function result(r){
   }
   return {r,next,used,ok,before,flag,change,g,d,stages,usd:sum(stages.map(x=>x.cost)),time:sum(stages.map(x=>x.seconds))};
 }
+// Define groups from the authored benchmark alone. Both models and every
+// fallback view use identical membership, even if a model missed the request.
+const conversationTypes={
+  order:      ['Simple order',             {simple:['cart','list']}],
+  booking:    ['Simple booking',           {simple:['booked','enrolled']}],
+  multiple:   ['Multiple items or visits', {scope:'several'}],
+  people:     ['Multiple people',          {scope:'people'}],
+  changes:    ['Changes & cancellations',  {tags:['change','move','cancel'],actions:['released','movedclass','leftwaitlist']}],
+  followup:   ['Follow-up calls',          {tags:['later call']}],
+  memory:     ['Memory',                   {tags:['memory']}],
+  questions:  ['Questions & searches',     {tags:['question','search','openings','balance']}],
+  prices:     ['Prices & comparisons',     {tags:['price','compare']}],
+  availability:['Hours & availability',    {tags:['hours','days','closed','unavailable','size unavailable','not offered','full','waiting list','cancelled class','already booked'],actions:['waitlisted']}],
+  conditions: ['Conditions & exclusions',  {tags:['condition','negation','alternatives']}],
+  quantity:   ['Quantities',               {tags:['quantity']}],
+  reasoning:  ['Reasoning',                {tags:['reasoning']}],
+  decline:    ['Declined offers',          {tags:['decline']}],
+  greeting:   ['Greetings',                {tags:['social']}]
+};
+const typeNames=Object.fromEntries(Object.entries(conversationTypes).map(([key,[name]])=>[key,name]));
+function typesFor(c){
+  const recipients=new Set(c.targets.map(t=>t[1]));
+  const scope=recipients.size>1?'people':c.targets.length>1?'several':'single';
+  const simple=c.tags.includes('simple')&&c.targets.length===1;
+  return Object.keys(conversationTypes).filter(key=>{
+    const rule=conversationTypes[key][1];
+    return rule.scope===scope || (simple&&rule.simple?.includes(c.targets[0][0])) ||
+      rule.tags?.some(tag=>c.tags.includes(tag)) || rule.actions?.some(action=>c.targets.some(t=>t[0]===action));
+  });
+}
 function makeRows(){
   return data.cases.map(c=>{
     const pair=Object.fromEntries(arms.map(a=>[a,result(c.runs[a])]));
     const both=pair.jev.ok===pair.calibrated.ok;
     const same=both?(pair.jev.ok?'bothGood':'bothBad'):(pair.jev.ok?'jevGood':'liquidGood');
-    return {...c,pair,same};
+    return {...c,pair,same,types:typesFor(c)};
   });
 }
 function methodTabs(){
@@ -102,16 +132,27 @@ function scoreCard(a){
   ${methodsRan?fallbackStrip(a):''}
   </article>`;
 }
-function businesses(){
-  return `<article class="panel"><div class="row"><h2>Accuracy by business</h2>${anchor(listURL('','errors'),'Review errors →','cta')}</div>
-  <div class="scroll"><table><thead><tr><th>Business</th><th>Cases</th><th>Jev</th><th>Liquid</th></tr></thead><tbody>
-  ${Object.entries(categories).map(([k,v])=>{
-    const group=rows.filter(c=>c.business===k);
-    return `<tr><td>${pick('','',v,'',{business:k})}</td><td>${group.length}</td>${arms.map(a=>{
-     const t=totals(a,group);
-     return `<td class="${a}"><a href="${listURL(a,'errors',{business:k})}" title="${t.bad} errors"><span class="mini"><i data-width="${100*t.ok/t.n}"></i></span>${pct(t.ok,t.n)}</a><small>${t.bad} errors</small></td>`;
-    }).join('')}</tr>`;
-  }).join('')}</tbody></table></div></article>`;
+function accuracyPanel(dimension,label,groups){
+  const byType=dimension==='type';
+  const heading=byType?'Accuracy by conversation type':'Accuracy by business';
+  const link=byType?anchor(queryURL('method'),'Definitions →','cta'):anchor(listURL('','errors'),'Review errors →','cta');
+  return `<article class="panel accuracy ${byType?'byType':'byBusiness'}"><div class="row"><h2>${heading}</h2>${link}</div>
+    <div class="scroll"><table><thead><tr><th>${label}</th><th>Cases</th>${arms.map(a=>'<th>'+names[a]+'</th>').join('')}</tr></thead><tbody>
+    ${Object.entries(groups).map(([key,name])=>{
+      const group=rows.filter(c=>byType?c.types.includes(key):c.business===key);
+      const filter={[dimension]:key};
+      const url=listURL('','',filter);
+      return `<tr data-group="${key}"><td>${anchor(url,name)}</td><td>${anchor(url,num(group.length))}</td>${arms.map(a=>{
+        const correct=count(group,c=>c.pair[a].ok), total=group.length, bad=total-correct;
+        const errors=bad+' '+(bad===1?'error':'errors');
+        const title=names[a]+' · '+correct+' of '+total+' correct · '+errors;
+        const score=`<span class="mini"><i data-width="${total?100*correct/total:0}"></i></span>${pct(correct,total)}`;
+        const cell=bad?`<a href="${esc(listURL(a,'errors',filter))}" title="${title}" aria-label="${esc(name)} · ${title}">${score}</a>`:`<span title="${title}">${score}</span>`;
+        return `<td class="${a}">${cell}${byType?'':'<small>'+errors+'</small>'}</td>`;
+      }).join('')}</tr>`;
+    }).join('')}</tbody></table></div>
+    ${byType?'<p class="hint">Types can overlap. Select a case count for all conversations of that type or a percentage below 100% for the errors.</p>':''}
+  </article>`;
 }
 function errors(){
   const compare=mode!=='original';
@@ -214,7 +255,11 @@ function overview(){
   root.innerHTML=heading(`${num(rows.length)} customer scripts per model · ${mode==='original'?'Original CCI results':mode==='repair'?'DeepSeek with tools handles flagged conversations':'DeepSeek with tools from the first message on flagged scripts'}`)+
    `<section class="grid">${arms.map(scoreCard).join('')}</section>
     <div class="row costnote"><span>Costs in Indian paise. ${benchmarkCost.caption}. ${mode==='original'?'CCI responses only.':'Includes sequential verification and any fallback.'}</span>${anchor(queryURL('cost'),'Cost & latency breakdown →','cta')}</div>
-    <section class="grid split">${businesses()}${errors()}</section>
+    <section class="grid breakdowns">
+      ${accuracyPanel('business','Business',categories)}
+      ${accuracyPanel('type','Type',typeNames)}
+      ${errors()}
+    </section>
     <section class="panel"><div class="row"><h2>Same script, two models</h2>${anchor(listURL(),'All conversations →','cta')}</div>
     <div class="pair">${Object.keys(pairFilters).filter(k=>k!=='disagree').map(comparisonLink).join('')}</div>
     <p class="hint">${comparisonLink('disagree')} &nbsp; Exactly one model passed the benchmark checks for these conversations.</p></section>
@@ -381,6 +426,7 @@ function getSubset(){
     if(query.get('business')&&query.get('business')!==c.business)return false;
     if(query.get('shop')&&query.get('shop')!==c.shop)return false;
     if(!matchesComparison(c,pair))return false;
+    if(query.get('type')&&!c.types.includes(query.get('type')))return false;
     if(query.get('tag')&&!c.tags.includes(query.get('tag')))return false;
     return sub.some(a=>{
       const x=c.pair[a];
@@ -405,11 +451,11 @@ function caseURL(c,i){
   return queryURL('case/'+c.id,{...allParams(),page:1+Math.floor(i/pageSize)});
 }
 function exportCSV(){
-  const fields=['ID','Business','Shop','Model','Method','Turns','Customer request','Final proposal','Initial grade','Gemma alert','DeepSeek alert','Both flagged','Fallback used','Fallback model','Fallback action','Fallback calls','Fallback tool calls','Fallback paise','Fallback seconds','Change','Final grade','Reasons','Estimated paise','Estimated seconds','Opening message (prices in paise)','Details'];
+  const fields=['ID','Business','Shop','Conversation types','Model','Method','Turns','Customer request','Final proposal','Initial grade','Gemma alert','DeepSeek alert','Both flagged','Fallback used','Fallback model','Fallback action','Fallback calls','Fallback tool calls','Fallback paise','Fallback seconds','Change','Final grade','Reasons','Estimated paise','Estimated seconds','Opening message (prices in paise)','Details'];
   const cells=[fields];
   for(const c of selected)for(const a of arms){
     const x=c.pair[a];
-    cells.push([c.id,c.business,data.shops[c.shop],names[a],methods[mode],turnCount(x),selectionSummary(c.targets,'No transaction expected'),selectionSummary(x.next.offers,'No proposal'),x.r.outcome,x.g.flag,x.d.flag,x.flag,x.used,x.used?data.fallback:'',x.used?(x.next.action||mode):'',x.used?x.next.calls:0,x.used?x.next.tools.length:0,x.used?benchmarkCost.toPaise(x.next.cost).toFixed(6):0,x.used?x.next.seconds.toFixed(3):0,mode==='original'?'Baseline':changeLabels[x.change],x.next.outcome,x.next.why.join(' · '),benchmarkCost.toPaise(x.usd).toFixed(6),x.time.toFixed(3),benchmarkCost.preview(x.r.turns[0].customer),location.origin+location.pathname+queryURL('case/'+c.id)]);
+    cells.push([c.id,c.business,data.shops[c.shop],c.types.map(key=>typeNames[key]).join(' / '),names[a],methods[mode],turnCount(x),selectionSummary(c.targets,'No transaction expected'),selectionSummary(x.next.offers,'No proposal'),x.r.outcome,x.g.flag,x.d.flag,x.flag,x.used,x.used?data.fallback:'',x.used?(x.next.action||mode):'',x.used?x.next.calls:0,x.used?x.next.tools.length:0,x.used?benchmarkCost.toPaise(x.next.cost).toFixed(6):0,x.used?x.next.seconds.toFixed(3):0,mode==='original'?'Baseline':changeLabels[x.change],x.next.outcome,x.next.why.join(' · '),benchmarkCost.toPaise(x.usd).toFixed(6),x.time.toFixed(3),benchmarkCost.preview(x.r.turns[0].customer),location.origin+location.pathname+queryURL('case/'+c.id)]);
   }
   const quote=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
   save('cci-'+mode+'.csv',cells.map(r=>r.map(quote).join(',')).join('\r\n'),'text/csv;charset=utf-8');
@@ -467,7 +513,7 @@ function conversations(){
    `<section class="panel"><form id="filters">
     <div class="filters"><input type="search" name="q" aria-label="Search conversations" placeholder="Search IDs, messages, tools or errors" value="${esc(query.get('q'))}">
     ${controls('model','Either model',names)}${controls('status','All outcomes',states)}${controls('pair','All comparisons',pairFilters)}</div>
-    <div class="filters">${shopFilter()}${controls('tag','All tags',Object.fromEntries(tags.map(t=>[t,t])))}
+    <div class="filters">${shopFilter()}${controls('type','All types',typeNames)}${controls('tag','All tags',Object.fromEntries(tags.map(t=>[t,t])))}
     ${mode==='repair'?controls('action','All actions',fallbackActions):''}
     ${controls('sort','Mixed difficulty',sortOptions)}
     <button type="button" id="shuffle" class="quiet">Shuffle again</button>${anchor(listURL(),'Reset filters','quiet')}</div>
@@ -630,7 +676,7 @@ function caseDetail(){
     const btn=e.currentTarget;
     try{
       const log=await trace();
-      const {pair,same,...record}=c;
+      const {pair,same,types,...record}=c;
       save('cci-'+c.id+'.json',JSON.stringify({...record,details:log},null,2),'application/json');
     }catch{btn.textContent='Retry download'}
   };
@@ -650,6 +696,12 @@ function method(){
     <h3>CCI + fallback</h3><p>DeepSeek V4 Pro receives the transcript and business tools for one final response. It can keep the proposal, answer a question, withdraw it or send revised terms. There is no new customer input. The model sees neither grades nor verifier explanations.</p>
     <h3>Fresh replay</h3><p>DeepSeek and the tools start from the first customer message. The simulated customer may respond. The ${data.usage.fresh.n} distinct flagged scripts were each replayed once. A shared script contributes to both models only when both runs triggered the fallback.</p>
     <p>Unflagged results stay unchanged. DeepSeek is both a verifier and the fallback model, so its judgments can be correlated. No method selects the better of two answers after scoring.</p></article></section>
+  <section class="panel prose"><h2>Conversation types</h2>
+    <p>Both models are scored on the same scripts in each row. A script counts once in each applicable row. A follow-up call to change a booking, for example, counts under both follow-up calls and changes.</p>
+    <p>A <b>simple order</b> covers one product or dish for one recipient. Several copies of the same item still count as one selection. A <b>simple booking</b> covers one appointment or class enrollment. Both groups use the benchmark’s simple tag.</p>
+    <p><b>Multiple items or visits</b> means two or more selections for a single recipient. <b>Multiple people</b> means the final request names at least two distinct recipients. A booking made solely for someone else has one recipient.</p>
+    <p>The other rows use the benchmark’s scenario tags. Class cancellations and moves also count as changes, and waitlist requests count under availability. The selected scoring method changes the grades, never the grouping.</p>
+  </section>
   <section class="panel prose"><h2>Reading the counts</h2>
     <p><b>Correct</b> includes a direct pass or success after clarification. <b>Wrong proposal</b> means a different selection was offered. <b>Incomplete</b> means a required proposal, answer or other check was missing.</p>
     <p><b>False alarms</b> are originally correct results flagged by both verifiers. <b>Fixed</b> counts incorrect results that became correct. <b>New errors</b> count correct results that became incorrect.</p>
