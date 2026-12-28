@@ -75,7 +75,16 @@ function totals(a,subset=rows){
   const n=rr.length, ok=count(rr,x=>x.ok), before=count(rr,x=>x.before);
   const changes=Object.fromEntries(Object.keys(changeLabels).map(k=>[k,count(rr,x=>x.change===k)]));
   return {n,ok,before,bad:n-ok,flag:count(rr,x=>x.flag),caught:count(rr,x=>x.flag&&!x.before),
-    first:count(rr,x=>x.g.flag),usd:sum(rr.map(x=>x.usd)),seconds:mean(rr.map(x=>x.time)),...changes};
+    first:count(rr,x=>x.g.flag),usd:sum(rr.map(x=>x.usd)),seconds:mean(rr.map(x=>x.time)),
+    p95:stat(rr.map(x=>x.time),.95),...changes};
+}
+function performanceSummary(t){
+  return `<a class="performance" href="${queryURL('cost')}" aria-label="See the cost and latency breakdown">
+    ${tile('Cost per 1,000',usd(t.usd*1000/t.n))}
+    ${tile('Cost per chat',usd(t.usd/t.n,6))}
+    ${tile('Mean latency',secs(t.seconds))}
+    ${tile('P95 latency',secs(t.p95))}
+  </a>`;
 }
 function scoreCard(a){
   const t=totals(a), delta=t.ok-t.before;
@@ -89,6 +98,7 @@ function scoreCard(a){
      metric('Initial errors',t.n-t.before,'initial')+metric('Fallbacks',fallbackStats(a).n,'fallback')+metric('Fixed',t.fixed,'fixed','win')+metric('New errors',t.regression,'regression','err'):
      metric('Direct',count(rows,c=>c.pair[a].r.outcome==='pass'),'pass')+metric('Clarified',count(rows,c=>c.pair[a].r.outcome==='recovered'),'recovered')+
      metric('Wrong proposal',count(rows,c=>c.pair[a].r.outcome==='wrong offer'),'wrong offer','err')+metric('Incomplete',count(rows,c=>c.pair[a].r.outcome==='stuck'),'stuck','err')}</div>
+  ${performanceSummary(t)}
   ${methodsRan?fallbackStrip(a):''}
   </article>`;
 }
@@ -136,7 +146,7 @@ function fallbackStats(a, subset=rows){
 function fallbackStrip(a){
   const t=fallbackStats(a);
   return `<div class="fbstrip">${anchor(queryURL('fallback'),'Fallback details →','cta')}
-    <span>${usd(t.usd)} total · ${t.seconds===null?'—':secs(t.seconds)} avg.</span></div>`;
+    <span>${t.n?usd(t.usd/t.n,6)+' · '+secs(t.seconds)+' per fallback':'No fallback calls'}</span></div>`;
 }
 function fallbackCard(a){
   const t=fallbackStats(a), total=totals(a);
@@ -151,6 +161,7 @@ function fallbackCard(a){
       ${item('Kept correct','retained',t.retained)}${item('New errors','regression',t.regression,'err')}
     </div>
     <div class="fbstrip"><b>${pct(total.before,total.n)} → ${pct(total.ok,total.n)} overall</b>${pick(a,'failedFallback',t.failed+' errors after fallback →','err')}</div>
+    <div class="hint">${t.n?'Mean per fallback · '+usd(t.usd/t.n,6)+' · '+secs(t.seconds):'No fallback calls'}</div>
     <p class="hint">${pick(a,'missed',total.missed+' other failures')} did not trigger fallback.</p>
   </article>`;
 }
@@ -192,17 +203,32 @@ function fallback(){
 function overview(){
   root.innerHTML=heading(`${num(rows.length)} customer scripts per model · ${mode==='original'?'Original CCI results':mode==='repair'?'DeepSeek with tools handles flagged conversations':'DeepSeek with tools from the first message on flagged scripts'}`)+
    `<section class="grid">${arms.map(scoreCard).join('')}</section>
+    <div class="row costnote"><span>Estimated USD and processing time per conversation. ${mode==='original'?'CCI responses only.':'Includes sequential verification and any fallback.'}</span>${anchor(queryURL('cost'),'Cost & latency breakdown →','cta')}</div>
     <section class="grid split">${businesses()}${errors()}</section>
     <section class="panel"><div class="row"><h2>Same script, two models</h2>${anchor(listURL(),'All conversations →','cta')}</div>
     <div class="pair">${Object.entries(pairFilters).filter(([k])=>k!=='disagree').map(([k,v])=>pick('','',v+' · '+count(rows,c=>c.same===k),'',{pair:k})).join('')}</div></section>
     ${mode==='original'?'':funnel()}
-    <section class="callout row"><div><b>Estimated model cost per 1,000</b> &nbsp; ${arms.map(a=>names[a]+' '+usd(totals(a).usd,3)).join(' &nbsp; · &nbsp; ')}</div>${anchor(queryURL('cost'),'Cost & latency →','cta')}</section>
+
     <p class="hint">Automated grades cover required answers and proposals at the approval link. No bookings, purchases or payments were executed. ${anchor(queryURL('method'),'About the benchmark')} &nbsp; · &nbsp; <a href="./web/holdout-20261227-full.json.gz" download>Download full traces (.json.gz)</a></p>`;
 }
 function stat(values,p){
   const v=values.slice().sort((a,b)=>a-b);
   const place=(v.length-1)*p, low=Math.floor(place);
   return v[low]+(place-low)*(v[Math.ceil(place)]-v[low]);
+}
+function businessCosts(){
+  const columns = arms.map(()=>'<th>Cost / chat</th><th>Mean latency</th><th>P95 latency</th>').join('');
+  return `<section class="panel"><h2>Cost and latency by business</h2>
+  <div class="scroll"><table><thead><tr><th rowspan="2">Business</th><th rowspan="2">Chats</th>${arms.map(a=>`<th colspan="3" class="group ${a}">${names[a]}</th>`).join('')}</tr><tr>${columns}</tr></thead>
+  <tbody>${Object.entries(categories).map(([business,label])=>{
+    const group=rows.filter(c=>c.business===business);
+    return `<tr><td>${pick('','',label,'',{business})}</td><td>${num(group.length)}</td>${arms.map(a=>{
+      const t=totals(a,group);
+      const cell=(sort,value)=>`<td>${pick(a,'',value,'',{business,sort})}</td>`;
+      return cell('cost',usd(t.usd/t.n,6))+cell('time',secs(t.seconds))+cell('time',secs(t.p95));
+    }).join('')}</tr>`;
+  }).join('')}</tbody></table></div>
+  <p class="hint">P95 is the time by which 95% of conversations finished processing. Select a cost or time to inspect the most expensive or slowest conversations first.</p></section>`;
 }
 function costs(){
   const namesForStage=['CCI', 'Gemma 4 31B', 'DeepSeek V4 Pro',stageLabel()];
@@ -223,6 +249,7 @@ function costs(){
   }
   root.innerHTML=heading('Estimated operating cost in USD using the recorded model charges.')+
   `<section class="grid">${arms.map(costCard).join('')}</section>
+    ${businessCosts()}
     <section class="panel prose"><h2>How these figures are calculated</h2>
     <p>${mode==='original'?'Only the original CCI calls count here.':'Each estimate starts with CCI and one Gemma review per script. It adds a DeepSeek review only when Gemma flags a problem, then the selected fallback only when both models flag it.'} A call is one model request. A script can include several messages and model calls.</p>
     <p>Times are estimates formed by adding recorded durations for the selected stages, excluding customer think time. Each stage mean covers only scripts reaching that stage. Whole-script times include every CCI response. The replay experiment also counts the entire second conversation.</p>
