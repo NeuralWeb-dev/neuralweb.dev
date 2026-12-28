@@ -567,14 +567,41 @@ function billing(x){
   return `<details class="details"><summary>${costText(x.usd)} · ${secs(x.time)} · ${sum(x.stages.map(s=>s.calls??1))} model calls</summary>
     <table><thead><tr><th>Stage</th><th>Calls</th><th>Cost</th><th>Time</th></tr></thead><tbody>${x.stages.map((s,i)=>`<tr><td>${stageNames[i]}</td><td>${s.calls??1}</td><td>${costText(s.cost)}</td><td>${secs(s.seconds)}</td></tr>`).join('')}</tbody></table><p class="hint">Estimated from logged usage and elapsed time per stage.</p></details>`;
 }
-function exchanges(turns,a,annotations=[]){
-  return turns.map((t,i)=>{
-    const notes=annotations.filter(z=>z.step===i+1);
+// A replay starts again from the first customer message. A repair can only
+// add a final response to the existing exchange, without another customer turn.
+function replayTurns(dialogue){
+  return dialogue.flatMap((t,i,all)=>'customer' in t?
+    [{...t,new:i>0&&!!all[i-1].conversation}]:[]);
+}
+function message(role,text,products=[]){
+  return `<div class="utterance"><b>${esc(role)}</b><div><span class="words">${esc(text)}</span>${products.map(p=>`<div class="productLine">${esc(p)}</div>`).join('')}</div></div>`;
+}
+function transcript(turns,speaker){
+  return turns.map((t,i)=>`${t.new?'<div class="conversationBreak">New conversation</div>':''}
+    <div class="exchange">
+      ${message('Customer',t.customer)}
+      ${message(speaker,t.business,t.products||t.displayed_products)}
+      ${t.link||t.review_link_issued?'<small class="issued">Review link issued</small>':''}
+    </div>`).join('');
+}
+function conversationPanel(c,a){
+  const x=c.pair[a], replay=x.used&&mode==='fresh';
+  const turns=replay?replayTurns(x.next.dialogue):x.r.turns;
+  const supplement=x.used&&mode==='repair'?x.next.reply:'';
+  const count=turns.length+' '+(turns.length===1?'turn':'turns');
+  return `<article class="panel transcript ${a}">
+    <div class="row">${title(a)}<small>${replay?'DeepSeek replay · ':''}${count}</small></div>
+    ${transcript(turns,replay?'DeepSeek':'CCI')}
+    ${supplement?`<div class="supplement">${message('DeepSeek',supplement)}${x.next.action==='review'?'<small class="issued">Review link issued</small>':''}</div>`:''}
+  </article>`;
+}
+function stepDiagnostics(r,a){
+  return r.turns.map((t,i)=>{
+    const notes=r.errors.filter(z=>z.step===i+1);
     return `<div class="turn ${notes.length?'problem':''}" id="${a}-${i+1}">
      <div class="row"><span class="caption">Step ${i+1}${t.new?' · New conversation':''}${t.clarification?' · Clarification':''}</span>
-     ${t.link||t.review_link_issued?pill('Review link issued','good'):t.preview?pill('Preview'):''}</div>
-     <div class="bubble user"><b>Customer</b>${esc(t.customer)}</div>
-     <div class="bubble"><b>${t.calls?'CCI':'DeepSeek'}</b>${esc(t.business)}${(t.products||t.displayed_products||[]).map(p=>'<br>'+esc(p)).join('')}</div>
+     ${t.link?pill('Review link issued','good'):t.preview?pill('Preview'):''}</div>
+     <div class="stepText">${esc(t.customer)}</div>
      ${notes.map(z=>`<div class="tip bad">${esc(reasonText(z.reason))}</div>`).join('')}
      ${t.calls?traceBlock(a,'turns-'+i,t.calls+' model calls · '+costText(t.cost)+' · '+secs(t.seconds)):''}
      </div>`;
@@ -586,7 +613,7 @@ function tools(next,a){
 }
 function detailPanel(c,a){
   const x=c.pair[a],r=x.r,v=x.next;
-  const original=exchanges(r.turns,a,r.errors);
+  const original=stepDiagnostics(r,a);
   const used=x.used;
   const assessment=mode==='original'?'CCI only':used?changeLabels[x.change]:!x.ok?'Missed by review':'No fallback';
   const reasons=v.why.map((why,i)=>{
@@ -601,9 +628,9 @@ function detailPanel(c,a){
     <div class="space caption">${used?'Final proposal':'CCI proposal'}</div>${lists(v.offers,'No selection on offer')}
     ${used?`<details class="details"><summary>Original proposal and grade</summary>${lists(r.offers,'No selection on offer')}${r.errors.map(er=>`<p class="hint">${er.step?'Step '+er.step:'Final check'} · ${esc(reasonText(er.reason))}</p>`).join('')}</details>`:''}
     ${reviewTable(x,a)}${billing(x)}
-    ${used&&mode==='repair'?`<div class="details"><div class="row"><h3>Fallback · DeepSeek V4 Pro</h3>${pill(fallbackActions[v.action]||v.action)}</div><p class="hint">${v.calls} model calls · ${v.tools.length} tool calls · ${costText(v.cost)} · ${secs(v.seconds)}</p><div class="bubble"><b>DeepSeek</b>${esc(v.reply||'Kept the existing response.')}</div>${tools(v,a)}</div>`:''}
-    ${used&&mode==='fresh'?`<h3 class="space">Fallback · Fresh replay</h3><p class="hint">${v.calls} model calls · ${v.tools.length} tool calls · ${costText(v.cost)} · ${secs(v.seconds)}</p>${tools(v,a)}${exchanges(v.dialogue.flatMap((t,i,all)=>'customer' in t?[{...t,new:i>0&&!!all[i-1].conversation}]:[]),a+'-replay')}<details class="details"><summary>Original CCI conversation</summary>${original}</details>`:
-    `<h3 class="space">CCI conversation</h3>${original}`}
+    ${used&&mode==='repair'?`<div class="details"><div class="row"><h3>Fallback · DeepSeek V4 Pro</h3>${pill(fallbackActions[v.action]||v.action)}</div><p class="hint">${v.calls} model calls · ${v.tools.length} tool calls · ${costText(v.cost)} · ${secs(v.seconds)}</p>${v.reply?'':'<p class="hint">No additional message was sent.</p>'}${tools(v,a)}</div>`:''}
+    ${used&&mode==='fresh'?`<h3 class="space">Fallback · Fresh replay</h3><p class="hint">${v.calls} model calls · ${v.tools.length} tool calls · ${costText(v.cost)} · ${secs(v.seconds)}</p>${tools(v,a)}<details class="details"><summary>Original CCI conversation</summary>${transcript(r.turns,'CCI')}${original}</details>`:
+    `<h3 class="space">CCI conversation · step details</h3>${original}`}
     ${r.errors.filter(x=>!x.step).map(er=>`<div class="tip bad"><b>End of conversation</b><br>${esc(reasonText(er.reason))}</div>`).join('')}
   </article>`;
 }
@@ -652,6 +679,7 @@ function caseDetail(){
   const tabs=methodTabs();
   root.innerHTML=nav+`<div class="head"><div><div class="kicker">${esc(data.shops[c.shop])} · ${esc(c.tags.join(' · '))}</div>
     <h1>${esc(c.id)}</h1></div><div class="tabs">${tabs}</div></div>
+    <section class="grid transcripts" aria-label="Full conversation">${arms.map(a=>conversationPanel(c,a)).join('')}</section>
     <section class="panel"><div class="row"><h2>Benchmark expectations</h2><button class="btn" id="savecase">Download case JSON</button></div>
     ${lists(c.targets,'No transaction expected') }${notes.length?`<ul class="checklist">${notes.map(n=>'<li>'+esc(n)+'</li>').join('')}</ul>`:''}
     <p class="hint">Business date · ${esc(c.today)}. Steps mark where a failed check is visible. A final check covers the whole dialogue.</p></section>
