@@ -39,7 +39,7 @@ function tables(){
  const ordered=Object.keys(stats).filter(x=>x!==first).sort((x,y)=>stats[y][m].caught-stats[x][m].caught||stats[x][m].false_positives-stats[y][m].false_positives);
  for(const key of [first,...ordered]){
   const st=stats[key],counts=st[m],cost=m==='both'?st.cost_sequential:st.cost_standalone+(m==='either'&&key!==first?stats[first].cost_standalone:0);
-  const tr=row('scores',[meta[key].name+(key===first?' alone':''),kind(key),link(counts.caught+' / '+source.failures,url(key,'caught')),link(counts.false_positives+' / '+source.passes,url(key,'fp')),(100*counts.precision).toFixed(1)+'%',benchmarkCost.display(cost)+(st.unpriced?'*':'')]);
+  const tr=row('scores',[meta[key].name+(key===first?' alone':''),kind(key),link(counts.caught+' / '+source.failures,url(key,'caught')),link(counts.false_positives+' / '+source.passes,url(key,'fp')),(100*counts.precision).toFixed(1)+'%',benchmarkCost.display(cost/(source.passes+source.failures))+(st.unpriced?'*':'')]);
   if(key===v)tr.className='selected';
   if(key!==first){
    const expectedMiss=baseline.missed*st.alone.missed/source.failures;

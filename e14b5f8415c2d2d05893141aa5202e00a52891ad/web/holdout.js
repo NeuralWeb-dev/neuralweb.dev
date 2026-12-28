@@ -253,7 +253,7 @@ function costs(){
     ${businessCosts()}
     <section class="panel prose"><h2>How these figures are calculated</h2>
     <p>${mode==='original'?'Only the original CCI calls count here.':'Each estimate starts with CCI and one Gemma review per script. It adds a DeepSeek review only when Gemma flags a problem, then the selected fallback only when both models flag it.'} A call is one model request. A script can include several messages and model calls.</p>
-    <p>Each stage’s cost per chat is its total charge divided by all chats, including those that skipped the stage. We round only after calculating the averages. CSV exports include both paise and USD. The original JSON logs retain USD. One rupee equals 100 paise.</p>
+    <p>Each stage’s cost per chat is its total charge divided by all chats, including those that skipped the stage. We round only after calculating the averages. CSV exports use paise. Raw JSON preserves the original provider charges.</p>
     <p>Times are estimates formed by adding recorded durations for the selected stages, excluding customer think time. Each stage mean covers only scripts reaching that stage. Whole-script times include every CCI response. The replay experiment also counts the entire second conversation.</p>
     <p>For the research comparison both verifiers actually reviewed every transcript. Experimental fallback charges were ${costText(data.usage.repair.usd)} for ${data.usage.repair.n} repairs and ${costText(data.usage.fresh.usd)} for ${data.usage.fresh.n} unique replays. The same replay is attributed to each eligible model when estimating its standalone cost.</p></section>`;
 }
@@ -264,8 +264,60 @@ function match(x,k){
   const filters={fallback:x.used,failedFallback:x.used&&!x.ok,errors:!x.ok,correct:x.ok,initial:!x.before,flagged:x.flag,gemma:x.g.flag,caught:x.flag&&!x.before,false:x.flag&&x.before,missed:!x.flag&&!x.before};
   return !k || (Object.hasOwn(filters,k)?filters[k]:x.next.outcome===k||x.change===k);
 }
-function controls(name,label,options){
-  return `<select name="${name}" aria-label="${label}"><option value="">${label}</option>${Object.entries(options).map(([k,v])=>`<option value="${esc(k)}" ${query.get(name)===k?'selected':''}>${esc(v)}</option>`).join('')}</select>`;
+function controls(name,label,options,selectedValue=query.get(name)){
+  return `<select name="${name}" aria-label="${label}"><option value="">${label}</option>${Object.entries(options).map(([k,v])=>`<option value="${esc(k)}" ${selectedValue===k?'selected':''}>${esc(v)}</option>`).join('')}</select>`;
+}
+// The shop filter accepts individual shops and multi-shop categories from
+// dashboard drill-downs. Keep a single selected value even for legacy links.
+function shopFilter(){
+  const options={};
+  let selectedShop=query.get('shop');
+  for(const [business,label] of Object.entries(categories)){
+    const shops=new Set(rows.filter(c=>c.business===business).map(c=>c.shop));
+    const group='business/'+business;
+    if(shops.size>1)options[group]='All '+label.toLowerCase()+' shops';
+    for(const shop of shops)options[shop]=data.shops[shop];
+    if(!selectedShop&&business===query.get('business'))
+      selectedShop=shops.size===1?[...shops][0]:group;
+  }
+  return controls('shop','All shops',options,selectedShop);
+}
+// Service labels from run_benchmark.SERVICES for this benchmark edition.
+const serviceNames={"mens": "Men's Haircut", "womens": "Women's Haircut", "facial": "Classic Facial", "manicure": "Gel Manicure", "massage": "Head Massage"};
+const classActions={enrolled:'Book',released:'Cancel',waitlisted:'Join waitlist',leftwaitlist:'Leave waitlist'};
+const dayLabel=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+const when=(date,time)=>dayLabel.format(new Date(date))+' · '+time;
+function selectionText([kind,person,...values]){
+  const [a,b,c,d,e]=values;
+  const forWhom=person&&person!=='self'?' · '+person:'';
+  let text;
+  if(kind==='list')text=`${b} × ${a}`;
+  else if(kind==='cart')text=`${b} × ${c} · size ${a}`;
+  else if(kind==='booked')text=`${serviceNames[a]||a} · ${when(b,c)}`;
+  else if(kind==='movedclass')text=`Move ${e} · ${when(a,b)} → ${when(c,d)}`;
+  else if(Object.hasOwn(classActions,kind))text=`${classActions[kind]} ${c} · ${when(a,b)}`;
+  else text=[kind,...values].join(' · ');
+  return text+forWhom;
+}
+function selectionSummary(items,empty){
+  return items.length?items.map(selectionText).join(' / '):empty;
+}
+function selectionLines(items,empty){
+  return items.length?items.map(t=>'<span>'+esc(selectionText(t))+'</span>').join(''):'<span class="muted">'+esc(empty)+'</span>';
+}
+function differs(expected,actual){
+  const key=items=>items.map(t=>JSON.stringify(t)).sort();
+  return JSON.stringify(key(expected))!==JSON.stringify(key(actual));
+}
+// Each customer message starts one turn. Replay logs also have boundary
+// markers, which are not exchanges. A repair adds no new customer turn.
+function turnCount(x){
+  return x.used&&mode==='fresh'?count(x.next.dialogue,t=>'customer' in t):x.r.turns.length;
+}
+function turnCell(c){
+  const counts=arms.map(a=>turnCount(c.pair[a]));
+  return counts.every(n=>n===counts[0])?String(counts[0]):
+    arms.map((a,i)=>`<span>${names[a]} <b>${counts[i]}</b></span>`).join('');
 }
 function getSubset(){
   const q=(query.get('q')||'').trim().toLowerCase();
@@ -281,11 +333,11 @@ function getSubset(){
       if(!match(x,status))return false;
       if(query.get('action') && x.next.action!==query.get('action'))return false;
       if(!q)return true;
-      return [c.id,c.business,data.shops[c.shop],c.tags,c.targets,...x.r.turns.flatMap(t=>[t.customer,t.business,...t.products]),x.r.why,x.next.why,x.next.reply,...(x.next.dialogue||[]).flatMap(t=>[t.customer,t.business]),...x.g.issues,...x.d.issues,...(x.next.tools||[]).map(t=>t.tool)].join(' ').toLowerCase().includes(q);
+      return [c.id,c.business,data.shops[c.shop],c.tags,c.targets,selectionSummary(c.targets,''),selectionSummary(x.next.offers,''),...x.r.turns.flatMap(t=>[t.customer,t.business,...t.products]),x.r.why,x.next.why,x.next.reply,...(x.next.dialogue||[]).flatMap(t=>[t.customer,t.business]),...x.g.issues,...x.d.issues,...(x.next.tools||[]).map(t=>t.tool)].join(' ').toLowerCase().includes(q);
     });
   });
   if(sort){
-    const value=c=>Math.max(...sub.map(a=>sort==='turns'?c.runs[a].turns.length:sort==='cost'?c.pair[a].usd:c.pair[a].time));
+    const value=c=>Math.max(...sub.map(a=>sort==='turns'?turnCount(c.pair[a]):sort==='cost'?c.pair[a].usd:c.pair[a].time));
     filtered.sort((a,b)=>value(b)-value(a)||a.id.localeCompare(b.id));
   }
   return filtered;
@@ -296,11 +348,11 @@ function caseURL(c,i){
   return queryURL('case/'+c.id,{...allParams(),page:1+Math.floor(i/pageSize)});
 }
 function exportCSV(){
-  const fields=['ID','Business','Shop','Model','Method','Initial grade','Gemma alert','DeepSeek alert','Both flagged','Fallback used','Fallback model','Fallback action','Fallback calls','Fallback tool calls','Fallback paise','Fallback USD','Fallback seconds','Change','Final grade','Reasons','Estimated paise','Estimated USD','Estimated seconds','Opening message','Details'];
+  const fields=['ID','Business','Shop','Model','Method','Turns','Customer request','Final proposal','Initial grade','Gemma alert','DeepSeek alert','Both flagged','Fallback used','Fallback model','Fallback action','Fallback calls','Fallback tool calls','Fallback paise','Fallback seconds','Change','Final grade','Reasons','Estimated paise','Estimated seconds','Opening message (prices in paise)','Details'];
   const cells=[fields];
   for(const c of selected)for(const a of arms){
     const x=c.pair[a];
-    cells.push([c.id,c.business,data.shops[c.shop],names[a],methods[mode],x.r.outcome,x.g.flag,x.d.flag,x.flag,x.used,x.used?data.fallback:'',x.used?(x.next.action||mode):'',x.used?x.next.calls:0,x.used?x.next.tools.length:0,x.used?benchmarkCost.toPaise(x.next.cost).toFixed(6):0,x.used?x.next.cost.toFixed(9):0,x.used?x.next.seconds.toFixed(3):0,mode==='original'?'Baseline':changeLabels[x.change],x.next.outcome,x.next.why.join(' · '),benchmarkCost.toPaise(x.usd).toFixed(6),x.usd.toFixed(9),x.time.toFixed(3),x.r.turns[0].customer,location.origin+location.pathname+queryURL('case/'+c.id)]);
+    cells.push([c.id,c.business,data.shops[c.shop],names[a],methods[mode],turnCount(x),selectionSummary(c.targets,'No transaction expected'),selectionSummary(x.next.offers,'No proposal'),x.r.outcome,x.g.flag,x.d.flag,x.flag,x.used,x.used?data.fallback:'',x.used?(x.next.action||mode):'',x.used?x.next.calls:0,x.used?x.next.tools.length:0,x.used?benchmarkCost.toPaise(x.next.cost).toFixed(6):0,x.used?x.next.seconds.toFixed(3):0,mode==='original'?'Baseline':changeLabels[x.change],x.next.outcome,x.next.why.join(' · '),benchmarkCost.toPaise(x.usd).toFixed(6),x.time.toFixed(3),benchmarkCost.preview(x.r.turns[0].customer),location.origin+location.pathname+queryURL('case/'+c.id)]);
   }
   const quote=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
   save('cci-'+mode+'.csv',cells.map(r=>r.map(quote).join(',')).join('\r\n'),'text/csv;charset=utf-8');
@@ -318,15 +370,19 @@ function caseGrid(){
   const resultCell=(c,a)=>{
     const x=c.pair[a], v=x.next;
     const note=x.used?'Fallback · '+changeLabels[x.change]:!x.ok&&mode!=='original'?'Missed by review':labels[v.outcome];
-    return `<td data-label="${names[a]}">${pill(note,x.ok?'good':'bad')}<small>${costText(x.usd)} · ${secs(x.time)}</small></td>`;
+    const difference=differs(c.targets,v.offers)?
+      `<div class="proposal">${v.offers.length?'Proposed '+esc(selectionSummary(v.offers,'')):'No proposal'}</div>`:'';
+    return `<td data-label="${names[a]}">${pill(note,x.ok?'good':'bad')}<small class="caseCost"><b>${costText(x.usd)}</b> · ${secs(x.time)}</small>${difference}</td>`;
   };
   document.querySelector('#results').innerHTML=`<div class="row filterrow"><b aria-live="polite">${num(n)} of ${num(rows.length)} conversations</b>
     <div class="inline">${arms.map(a=>'<span class="err">'+names[a]+' errors · '+count(selected,c=>!c.pair[a].ok)+'</span>').join('')}<button class="btn" id="export" ${n?'':'disabled'}>Export CSV</button></div></div>
-    ${n?`<div class="scroll"><table class="cases"><thead><tr><th>ID</th><th class="left">First message</th><th>Jev</th><th>Liquid</th><th></th></tr></thead><tbody>${selected.slice(start,start+pageSize).map((c,i)=>{
+    ${n?`<div class="scroll"><table class="cases"><thead><tr><th>ID / Shop</th><th>Opening preview</th><th>Customer request</th><th>Turns</th><th>Jev</th><th>Liquid</th></tr></thead><tbody>${selected.slice(start,start+pageSize).map((c,i)=>{
       const link=caseURL(c,i+start);
-      return `<tr data-url="${esc(link)}"><td>${anchor(link,c.id)}<small>${categories[c.business]}</small></td>
-      <td>${anchor(link,c.runs.jev.turns[0].customer,'snippet')}<small>${esc(data.shops[c.shop])} · ${esc(c.tags.join(' · '))}</small></td>
-      ${arms.map(a=>resultCell(c,a)).join('')}<td>${anchor(link,'→')}</td></tr>`;
+      return `<tr data-url="${esc(link)}"><td>${anchor(link,c.id)}<small>${esc(data.shops[c.shop])}</small></td>
+      <td>${anchor(link,benchmarkCost.preview(c.runs.jev.turns[0].customer),'snippet')}<small>${esc(c.tags.join(' · '))}</small></td>
+      <td data-label="Customer request" class="requested">${selectionLines(c.targets,'No transaction expected')}</td>
+      <td data-label="Turns" class="turnCount">${turnCell(c)}</td>
+      ${arms.map(a=>resultCell(c,a)).join('')}</tr>`;
     }).join('')}</tbody></table></div>${pagination}`:`<div class="empty">No conversations match these filters. ${anchor(listURL(),'Clear filters')}</div>`}`;
   document.querySelector('#export').onclick=exportCSV;
 }
@@ -334,19 +390,23 @@ function conversations(){
   const tags=[...new Set(rows.flatMap(c=>c.tags))].sort();
   const states={...statusNames};
   if(mode==='original')for(const k of fallbackOnly)delete states[k];
-  root.innerHTML=heading('Select any script to inspect both dialogues, decisions, tool calls and grades.')+
+  root.innerHTML=heading('Each turn starts with a customer message. Per-chat costs and preview prices are in Indian paise.')+
    `<section class="panel"><form id="filters">
     <div class="filters"><input type="search" name="q" aria-label="Search conversations" placeholder="Search IDs, messages, tools or errors" value="${esc(query.get('q'))}">
     ${controls('model','Either model',names)}${controls('status','All outcomes',states)}${controls('pair','All comparisons',pairFilters)}</div>
-    <div class="filters">${controls('business','All businesses',categories)}${controls('shop','All shops',data.shops)}${controls('tag','All tags',Object.fromEntries(tags.map(t=>[t,t])))}
-    ${mode==='repair'?controls('action','All fallback actions',fallbackActions):''}
+    <div class="filters">${shopFilter()}${controls('tag','All tags',Object.fromEntries(tags.map(t=>[t,t])))}
+    ${mode==='repair'?controls('action','All actions',fallbackActions):''}
     ${controls('sort','Sort by ID',{cost:'Highest cost',time:'Longest duration',turns:'Most turns'})}${anchor(listURL(),'Reset filters','quiet')}</div>
     </form><div id="results"></div></section>
-    <p class="hint">An outcome filter matches either model unless you select one. Each row shows both versions. Cost and duration are estimated for the selected method. The CSV includes both models, with charges in paise and the original USD.</p>`;
+    <p class="hint">Requests show the benchmark’s final goal. Each model’s proposal is shown when it differs. Separate turn counts appear when the two conversations differ in length. ${mode==='fresh'?'For replayed chats, turns count the replay. ':''}Prices in previews are converted to paise. Open a conversation for the original wording.</p>`;
   const form=document.querySelector('#filters');
   form.onsubmit=e=>e.preventDefault();
   form.oninput=()=>{
     const filters=Object.fromEntries(new FormData(form));
+    if(filters.shop.startsWith('business/')){
+      filters.business=filters.shop.slice('business/'.length);
+      delete filters.shop;
+    }
     history.replaceState(null,'',queryURL('cases',filters));
     query=new URLSearchParams(location.hash.split('?')[1]);
     document.querySelector('.tabs').innerHTML=methodTabs();
@@ -360,7 +420,7 @@ function reasonText(why){
   return why;
 }
 function lists(terms,otherwise){
-  return terms.length?terms.map(t=>`<div class="lineitem">${esc(t.join(' · '))}</div>`).join(''):`<div class="lineitem">${otherwise}</div>`;
+  return terms.length?terms.map(t=>`<div class="lineitem">${esc(selectionText(t))}</div>`).join(''):`<div class="lineitem">${otherwise}</div>`;
 }
 function reviewTable(x,a){
   const mark=b=>pill(b?'Yes':'No',b?'warn':'neutral');
@@ -434,7 +494,7 @@ function renderTrace(log,part){
       return `<details class="trace"><summary>${i+1}. ${esc(c.kind)} · ${costText(c.cost)}</summary>${choices}<p class="hint">${esc(c.served_model)} · ${num(c.total_tokens)} tokens</p><details><summary>Request</summary>${pretty(c.sent_input)}</details><details><summary>Response</summary>${pretty(c.output)}</details>${c.adjusted_output?`<details><summary>Calibrated scores</summary>${pretty(c.adjusted_output)}</details>`:''}</details>`;
     }).join('')+(turn.storefront.length?`<details class="trace"><summary>Storefront requests</summary>${pretty(turn.storefront)}</details>`:'');
   }
-  return log[part].map((m,i)=>`<details class="trace"><summary>Call ${i+1} · ${secs(m.ms/1000)} · ${costText(m.usage.cost)}</summary><b>Request</b>${pretty(m.request)}<b>Reply</b>${pretty(m.response)}<b>Recorded usage (cost in USD)</b>${pretty(m.usage)}</details>`).join('');
+  return log[part].map((m,i)=>`<details class="trace"><summary>Call ${i+1} · ${secs(m.ms/1000)} · ${costText(m.usage.cost)}</summary><b>Request</b>${pretty(m.request)}<b>Reply</b>${pretty(m.response)}<b>Recorded usage</b>${pretty({...m.usage,cost:costText(m.usage.cost)})}</details>`).join('');
 }
 async function fetchJSON(url){
   const res=await fetch(url);

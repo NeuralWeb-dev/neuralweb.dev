@@ -28,7 +28,7 @@ function summary(){
   }
   for(const [m,name] of Object.entries(methods)){
     const u=data.usage[m];
-    node(byId('usage'),'p',name+' · '+u.n+' runs · '+u.calls+' model calls · '+benchmarkCost.display(u.usd)+' total · '+u.mean_seconds.toFixed(2)+' s per run on average');
+    node(byId('usage'),'p',name+' · '+u.n+' runs · '+u.calls+' model calls · '+benchmarkCost.display(u.usd/u.n)+' per fallback · '+u.mean_seconds.toFixed(2)+' s per run on average');
   }
   node(byId('usage'),'p','These costs cover only the DeepSeek fallback. A replay measures the whole conversation. A repair measures one final response.');
 }

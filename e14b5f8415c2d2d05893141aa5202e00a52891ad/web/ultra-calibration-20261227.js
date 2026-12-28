@@ -6,20 +6,22 @@ const pct=n=>(100*n).toFixed(1)+'%'
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const badge=m=>'<span class="'+(m.ok?'ok':'bad')+'">'+esc(m.grade)+'</span>'
 const table=(heads,rows,pick)=>'<div class="scroll"><table><thead><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr'+(r[0]===pick?' class="winner"':'')+'>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+// The calibration bill includes every chat, including those without a grade.
+const calibrationChats=1000;
 function summary(s){
  const groups=s.holdout,a=s.comparison.raw_to_calibrated,j=s.comparison.jev_to_calibrated
  $('download').hidden=false
  $('state').textContent='Revised holdout · 1,000 conversations per model · 27 December 2026'
  const delta=(n,x)=>n===0?'matched '+x:'finished '+Math.abs(n)+' '+(n>0?'ahead of ':'behind ')+x
  $('lead').textContent='With power '+s.setting+', Liquid passed '+groups.calibrated.scored.passed+' of 1,000. It gained '+a.gained+' cases and lost '+a.lost+' against unmodified Liquid. It '+delta(j.net,'Jev')+'.'
- $('scores').innerHTML=table(['Model','Correct','Missed','Accuracy','Wrong offer','Stuck','Total cost','Mean / turn'],order.map(key=>{
+ $('scores').innerHTML=table(['Model','Correct','Missed','Accuracy','Wrong offer','Stuck','Cost per chat','Mean / turn'],order.map(key=>{
    let r=groups[key].scored
-   return [names[key],r.passed,r.missed,pct(r.accuracy),r.outcomes['wrong offer']||0,r.outcomes.stuck||0,benchmarkCost.display(r.usd),r.mean_turn.toFixed(2)+' s']
+   return [names[key],r.passed,r.missed,pct(r.accuracy),r.outcomes['wrong offer']||0,r.outcomes.stuck||0,benchmarkCost.display(r.usd/r.n),r.mean_turn.toFixed(2)+' s']
  }),names.calibrated)
  $('progress').innerHTML='<p class="hint">All three runs used the same interpreter, including the new question types. Their scripts have zero overlap with the calibration set. The model comparison uses unchanged automatic grading. Timing includes rate-limit waits.</p>'
  $('domain').innerHTML=table(['Activity','Scripts','Jev','Raw Liquid','Calibrated Liquid','Gained vs Jev','Lost vs Jev'],Object.keys(categories).map(k=>[categories[k],groups.jev.by_domain[k].n,...order.map(n=>groups[n].by_domain[k].passed),j.by_activity[k].gained,j.by_activity[k].lost]))+
  '<p class="hint">On the same scripts, calibrated Liquid passed '+j.gained+' that Jev missed and missed '+j.lost+' that Jev passed. Both missed '+j.both_miss+'.</p>'
- $('settings').innerHTML=table(['Power','Graded','Passed','Accuracy','Wrong offers','Passed on 920¹','Cost for 1,000'],s.calibration.map(d=>[d.power,d.scored,d.matched,pct(d.matched/d.scored),d.outcomes['wrong offer']||0,d.text_only_matched,benchmarkCost.display(d.usd)]),s.setting)+'<div class="hint">¹ Sensitivity check on the 920 scripts without legacy checks. The highlighted setting was frozen before the first holdout request.</div>'
+ $('settings').innerHTML=table(['Power','Graded','Passed','Accuracy','Wrong offers','Passed on 920¹','Cost per chat'],s.calibration.map(d=>[d.power,d.scored,d.matched,pct(d.matched/d.scored),d.outcomes['wrong offer']||0,d.text_only_matched,benchmarkCost.display(d.usd/calibrationChats)]),s.setting)+'<div class="hint">¹ Sensitivity check on the 920 scripts without legacy checks. The highlighted setting was frozen before the first holdout request.</div>'
  $('cases').hidden=false
 }
 function trace(t){

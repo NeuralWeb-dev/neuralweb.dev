@@ -109,14 +109,23 @@ td small{font-size:12px;display:block}
 .filterrow{margin:16px 0 6px;flex-wrap:wrap;font-size:13px}
 .quiet{border:0;color:var(--green);font-size:13px;font-weight:600;background:none;padding:6px}
 .quiet:hover{text-decoration:underline}
-.cases{table-layout:fixed;min-width:860px}
-.cases th:nth-child(1){width:12%}
-.cases th:nth-child(n+3){width:21%;text-align:left}
-.cases th:last-child{width:4%}
+.cases{table-layout:fixed}
+.cases th{text-align:left}
+.cases th:first-child{width:13%}
+.cases th:nth-child(2){width:23%}
+.cases th:nth-child(4){width:8%}
+.cases th:nth-child(n+5){width:16%}
+.cases th:nth-child(4),.cases td.turnCount{text-align:center}
+.cases .turnCount span{display:block;font-size:12px;white-space:nowrap}
+.cases .requested span{display:block;line-height:1.45}
+.cases .requested span+span{margin-top:4px}
+.cases .muted{color:var(--muted)}
+.cases .proposal{font-size:12px;line-height:1.4;margin-top:5px;color:var(--ink)}
+.cases .caseCost b{color:var(--fg);white-space:nowrap;font-weight:580}
 .cases td{padding-top:14px;padding-bottom:14px;text-align:left;white-space:normal;vertical-align:top}
 .cases .snippet{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45;color:var(--fg);font-weight:500}
 .cases .snippet:hover,.cases tr:hover .snippet{color:var(--green)}
-.cases small{margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cases small{margin-top:4px;line-height:1.4;white-space:normal}
 .cases [data-url]{cursor:pointer}
 .cases tr:hover td{background:#f7faf7}
 .pages{margin-top:12px;border-top:1px solid var(--line);padding-top:16px;font-size:13px;flex-wrap:wrap}
@@ -158,14 +167,24 @@ details.trace summary{font-weight:550;font-size:13px}
   .wrap{width:94%}.mastinner{gap:27px}nav{gap:18px}.actions{gap:13px}.metrics>a,.metrics>div{padding-left:11px}.metrics>:first-child{padding-left:0}
   .panel{padding:18px}.grid{gap:14px}.split{grid-template-columns:1.05fr 1fr}.metrics span{font-size:12px}.mini{display:none}.score{gap:15px}
 }
+@media(min-width:841px) and (max-width:1080px){
+  .cases th,.cases td{padding-left:6px;padding-right:6px}
+  .cases th{font-size:10px;letter-spacing:.45px}
+  .cases td{font-size:13px}.cases .caseCost{font-size:11px}
+}
 @media(max-width:840px){
   .grid{grid-template-columns:1fr}.mastinner{flex-wrap:wrap;height:auto;gap:0;padding-top:12px}nav{order:3;width:100%;height:49px;gap:22px;overflow-x:auto}
   nav a,.archive{font-size:13px}.head{gap:15px}.score strong{font-size:44px}main{padding-top:24px}.sub{font-size:14px}.mini{display:inline-block}
   .filters select{flex:1;max-width:none;min-width:135px}.filters input{flex-basis:100%}.filters .quiet{width:auto}.head .tabs{margin:0}
-  .cases,.cases tbody,.cases tr,.cases td{display:block;width:100%;min-width:0}.cases thead,.cases td:last-child{display:none}
+  .cases,.cases tbody,.cases tr,.cases td{display:block;width:100%;min-width:0}.cases thead{display:none}
   .cases tr{border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:15px 3px}
-  .cases td{padding:0;border:none;min-width:0}.cases td:first-child,.cases td:nth-child(2){grid-column:span 2}
-  .cases td:first-child small{display:inline;margin-left:10px}.cases td[data-label]::before{content:attr(data-label);display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
+  .cases td{padding:0;border:none;min-width:0}.cases td:nth-child(2),.cases td.requested{grid-column:span 2}
+  .cases td.turnCount{grid-area:1 / 2;text-align:right;align-self:start}
+  .cases td.turnCount span{display:inline-block;margin-left:7px}
+  .cases td.turnCount[data-label]::before{display:inline;margin-right:6px}
+  .cases td.requested{background:var(--soft);padding:9px 10px;border-radius:6px}
+  .cases td.requested[data-label]::before{font-weight:600;color:var(--green)}
+  .cases td:first-child small{margin-top:2px}.cases td[data-label]::before{content:attr(data-label);display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
   .pages{margin-top:0;border:none}.pages .inline{flex-wrap:wrap}
 }
 @media(max-width:520px){

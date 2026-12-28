@@ -17,9 +17,18 @@ const benchmarkCost = (() => {
   }
   const source = 'https://data.indiadispatch.com/capital-markets/daily-benchmarks/fbil-usd-inr-reference-rate';
   const reference = 'FBIL reference rate, 24 Dec 2026';
-  const rate = 'US$1 = ₹' + inrPerDollar;
+  const rate = display(1) + ' per US dollar';
   const caption = '<a href="' + source + '" rel="noreferrer">' + reference + '</a> · ' + rate;
-  return Object.freeze({toPaise, display, caption});
+  // Monetary amounts in the index are previews. Never rewrite transcripts.
+  const amounts = /(?:US\$|\$|₹|\b(?:USD|INR|Rs)\b\.?)\s*(\d[\d,]*(?:\.\d+)?)|\b(\d[\d,]*(?:\.\d+)?)\s*(?:rupees?|dollars?|INR|USD)\b/gi;
+  function preview(text) {
+    return text.replace(amounts,(amount,prefixValue,suffixValue)=>{
+      const n=Number((prefixValue||suffixValue).replaceAll(',',''));
+      if(!Number.isFinite(n))return amount;
+      return /USD|\$|dollar/i.test(amount)?display(n):standard.format(n*100)+' paise';
+    });
+  }
+  return Object.freeze({toPaise, display, caption, preview});
 })();
 document.addEventListener('DOMContentLoaded', () => {
   const note = document.querySelector('[data-cost-source]');

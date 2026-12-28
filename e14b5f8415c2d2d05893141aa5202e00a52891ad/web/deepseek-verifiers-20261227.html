@@ -6,12 +6,12 @@
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CCI · DeepSeek verification</title>
-<link rel="stylesheet" href="ultra-calibration-20261227.css">
-<link rel="stylesheet" href="verification-models-20261227.css">
-<link rel="stylesheet" href="verification-independence-20261227.css">
-<link rel="stylesheet" href="deepseek-verifiers-20261227.css">
-<script src="benchmark-cost.js" defer></script>
-<script src="deepseek-verifiers-20261227.js" defer></script>
+<link rel="stylesheet" href="ultra-calibration-20261227.css?v=619854bc7c4e">
+<link rel="stylesheet" href="verification-models-20261227.css?v=2788613bd028">
+<link rel="stylesheet" href="verification-independence-20261227.css?v=730a388c10fe">
+<link rel="stylesheet" href="deepseek-verifiers-20261227.css?v=5d5240c4fc88">
+<script src="benchmark-cost.js?v=9fb97c64ac39" defer></script>
+<script src="deepseek-verifiers-20261227.js?v=3ee5e70e522a" defer></script>
 <header><b>CCI <i>/</i> DeepSeek verification</b><nav><a href="../">Full dashboard</a><a href="#weights">Model weights</a><a href="flagged-tools-20261227.html">Model plus tools</a><a href="deepseek-verifiers-20261227.json" download>Download JSON</a></nav></header>
 <main>
 <section>
@@ -31,7 +31,7 @@
 <div class="controls"><label>Conversation source <select id="arm"><option value="jev">CCI with Jev</option><option value="calibrated">CCI with calibrated Liquid</option></select></label>
 </div>
 <p id="intro" class="hint"></p>
-<div class="scroll"><table><thead><tr><th>Verifier</th><th>Review</th><th>Failures caught</th><th>False positives</th><th>Precision</th><th>Cost / 1,000</th></tr></thead><tbody id="scores"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Verifier</th><th>Review</th><th>Failures caught</th><th>False positives</th><th>Precision</th><th>Cost per chat</th></tr></thead><tbody id="scores"></tbody></table></div>
 <p class="hint">Select a count to review the conversations. A false positive is a flag on a benchmark pass, including a pass after clarification. Precision is the fraction of flags that match a benchmark failure. Costs in Indian paise reflect the API calls required for the selected review method. An asterisk indicates an unpriced attempt.</p>
 <details id="dependence"><summary>How often do both verifiers make the same mistake?</summary>
 <div class="report">
