@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="verification-models-20261227.css">
 <link rel="stylesheet" href="verification-independence-20261227.css">
 <link rel="stylesheet" href="deepseek-verifiers-20261227.css">
+<script src="benchmark-cost.js" defer></script>
 <script src="deepseek-verifiers-20261227.js" defer></script>
 <header><b>CCI <i>/</i> DeepSeek verification</b><nav><a href="../">Full dashboard</a><a href="#weights">Model weights</a><a href="flagged-tools-20261227.html">Model plus tools</a><a href="deepseek-verifiers-20261227.json" download>Download JSON</a></nav></header>
 <main>
@@ -31,7 +32,7 @@
 </div>
 <p id="intro" class="hint"></p>
 <div class="scroll"><table><thead><tr><th>Verifier</th><th>Review</th><th>Failures caught</th><th>False positives</th><th>Precision</th><th>Cost / 1,000</th></tr></thead><tbody id="scores"></tbody></table></div>
-<p class="hint">Select a count to review the conversations. A false positive is a flag on a benchmark pass, including a pass after clarification. Precision is the fraction of flags that match a benchmark failure. Costs use reported API charges in US dollars and simulate which calls would be needed. An asterisk indicates an unpriced attempt.</p>
+<p class="hint">Select a count to review the conversations. A false positive is a flag on a benchmark pass, including a pass after clarification. Precision is the fraction of flags that match a benchmark failure. Costs in Indian paise reflect the API calls required for the selected review method. An asterisk indicates an unpriced attempt.</p>
 <details id="dependence"><summary>How often do both verifiers make the same mistake?</summary>
 <div class="report">
 <p>These counts compare each model with the selected first verifier. The expected overlap for independent flags is the product of the two flag counts divided by the number of cases in that group. We calculate it separately for false alarms on passing cases and missed failures on failing cases.</p>
@@ -52,5 +53,5 @@
 <p id="hint" class="hint"></p>
 <div id="cases"></div></section>
 <section id="weights"><div class="caption">Model sources</div><h2>Downloadable weights</h2><p>Both DeepSeek variants have MIT-licensed weights. The other candidates have Apache 2.0 weights. The Liquid first stage is included as a reference. Select an open first verifier to assess a pair of open models. Inference ran through OpenRouter.</p><ul id="sources"></ul></section>
-<footer>No transactions were executed. The transcripts and original grades are unchanged.</footer>
+<footer>No transactions were executed. The transcripts and original grades are unchanged.<p data-cost-source></p></footer>
 </main></html>

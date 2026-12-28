@@ -11,7 +11,7 @@ const categories = {salon:'Salon', restaurant:'Restaurant', shopping:'Shopping',
 const sources = {missed:'Missed by review',unresolved:'Still wrong',regression:'New error'};
 const arms = Object.keys(names);
 const esc = x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const usd = (n,p=4)=>'$'+n.toFixed(p);
+const costText = benchmarkCost.display;
 const secs = n=>n.toFixed(2)+' s';
 const num = n=>n.toLocaleString('en-US');
 const sum = a=>a.reduce((x,y)=>x+y,0);
@@ -80,8 +80,8 @@ function totals(a,subset=rows){
 }
 function performanceSummary(t){
   return `<a class="performance" href="${queryURL('cost')}" aria-label="See the cost and latency breakdown">
-    ${tile('Cost per 1,000',usd(t.usd*1000/t.n))}
-    ${tile('Cost per chat',usd(t.usd/t.n,6))}
+    ${tile('Cost per 1,000',costText(t.usd*1000/t.n))}
+    ${tile('Cost per chat',costText(t.usd/t.n))}
     ${tile('Mean latency',secs(t.seconds))}
     ${tile('P95 latency',secs(t.p95))}
   </a>`;
@@ -146,7 +146,7 @@ function fallbackStats(a, subset=rows){
 function fallbackStrip(a){
   const t=fallbackStats(a);
   return `<div class="fbstrip">${anchor(queryURL('fallback'),'Fallback details →','cta')}
-    <span>${t.n?usd(t.usd/t.n,6)+' · '+secs(t.seconds)+' per fallback':'No fallback calls'}</span></div>`;
+    <span>${t.n?costText(t.usd/t.n)+' · '+secs(t.seconds)+' per fallback':'No fallback calls'}</span></div>`;
 }
 function fallbackCard(a){
   const t=fallbackStats(a), total=totals(a);
@@ -161,7 +161,7 @@ function fallbackCard(a){
       ${item('Kept correct','retained',t.retained)}${item('New errors','regression',t.regression,'err')}
     </div>
     <div class="fbstrip"><b>${pct(total.before,total.n)} → ${pct(total.ok,total.n)} overall</b>${pick(a,'failedFallback',t.failed+' errors after fallback →','err')}</div>
-    <div class="hint">${t.n?'Mean per fallback · '+usd(t.usd/t.n,6)+' · '+secs(t.seconds):'No fallback calls'}</div>
+    <div class="hint">${t.n?'Mean per fallback · '+costText(t.usd/t.n)+' · '+secs(t.seconds):'No fallback calls'}</div>
     <p class="hint">${pick(a,'missed',total.missed+' other failures')} did not trigger fallback.</p>
   </article>`;
 }
@@ -192,9 +192,9 @@ function fallback(){
     <div class="scroll"><table><thead><tr><th>Model</th><th>Model calls</th><th>Tool calls</th><th>Total cost</th><th>Per fallback</th><th>Mean time</th><th>Added per script</th></tr></thead>
     <tbody>${arms.map(a=>{
       const t=fallbackStats(a);
-      return `<tr><td>${names[a]}</td><td>${num(t.calls)}</td><td>${num(t.tools)}</td><td>${usd(t.usd)}</td><td>${t.n?usd(t.usd/t.n,6):'—'}</td><td>${t.n?secs(t.seconds):'—'}</td><td>${secs(t.n*t.seconds/rows.length)}</td></tr>`;
+      return `<tr><td>${names[a]}</td><td>${num(t.calls)}</td><td>${num(t.tools)}</td><td>${costText(t.usd)}</td><td>${t.n?costText(t.usd/t.n):'—'}</td><td>${t.n?secs(t.seconds):'—'}</td><td>${secs(t.n*t.seconds/rows.length)}</td></tr>`;
     }).join('')}</tbody></table></div>
-    <p class="hint">These figures cover the fallback alone. Added time per script averages the fallback delay across all ${num(rows.length)} scripts for each model. ${replay?'Overlapping scripts count toward each model’s estimate. The '+unique+' unique replays cost '+usd(data.usage.fresh.usd)+' in total.':''}</p></section>
+    <p class="hint">These figures cover the fallback alone. Added time per script averages the fallback delay across all ${num(rows.length)} scripts for each model. ${replay?'Overlapping scripts count toward each model’s estimate. The '+unique+' unique replays cost '+costText(data.usage.fresh.usd)+' in total.':''}</p></section>
     ${actions.length?`<section class="panel"><div class="row"><h2>What DeepSeek did</h2></div><div class="scroll"><table><thead><tr><th>Model</th>${actions.map(k=>`<th>${esc(fallbackActions[k]||k)}</th>`).join('')}</tr></thead>
     <tbody>${arms.map(a=>`<tr><td>${names[a]}</td>${actions.map(k=>`<td>${pick(a,'fallback',count(rows,c=>c.pair[a].next.action===k),'',{action:k})}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <p class="hint">The benchmark stopped at the approval link. No transaction was executed.</p></section>`:''}
@@ -203,7 +203,7 @@ function fallback(){
 function overview(){
   root.innerHTML=heading(`${num(rows.length)} customer scripts per model · ${mode==='original'?'Original CCI results':mode==='repair'?'DeepSeek with tools handles flagged conversations':'DeepSeek with tools from the first message on flagged scripts'}`)+
    `<section class="grid">${arms.map(scoreCard).join('')}</section>
-    <div class="row costnote"><span>Estimated USD and processing time per conversation. ${mode==='original'?'CCI responses only.':'Includes sequential verification and any fallback.'}</span>${anchor(queryURL('cost'),'Cost & latency breakdown →','cta')}</div>
+    <div class="row costnote"><span>Costs in Indian paise. ${benchmarkCost.caption}. ${mode==='original'?'CCI responses only.':'Includes sequential verification and any fallback.'}</span>${anchor(queryURL('cost'),'Cost & latency breakdown →','cta')}</div>
     <section class="grid split">${businesses()}${errors()}</section>
     <section class="panel"><div class="row"><h2>Same script, two models</h2>${anchor(listURL(),'All conversations →','cta')}</div>
     <div class="pair">${Object.entries(pairFilters).filter(([k])=>k!=='disagree').map(([k,v])=>pick('','',v+' · '+count(rows,c=>c.same===k),'',{pair:k})).join('')}</div></section>
@@ -225,7 +225,7 @@ function businessCosts(){
     return `<tr><td>${pick('','',label,'',{business})}</td><td>${num(group.length)}</td>${arms.map(a=>{
       const t=totals(a,group);
       const cell=(sort,value)=>`<td>${pick(a,'',value,'',{business,sort})}</td>`;
-      return cell('cost',usd(t.usd/t.n,6))+cell('time',secs(t.seconds))+cell('time',secs(t.p95));
+      return cell('cost',costText(t.usd/t.n))+cell('time',secs(t.seconds))+cell('time',secs(t.p95));
     }).join('')}</tr>`;
   }).join('')}</tbody></table></div>
   <p class="hint">P95 is the time by which 95% of conversations finished processing. Select a cost or time to inspect the most expensive or slowest conversations first.</p></section>`;
@@ -238,22 +238,23 @@ function costs(){
     const total=totals(a),times=xs.map(x=>x.time);
     const turnTimes=xs.flatMap(x=>x.r.turns.map(t=>t.seconds));
     return `<article class="panel"><div class="row">${title(a)}${pick(a,'','Inspect costs →','cta',{sort:'cost'})}</div>
-      <div class="windows">${tile('Per 1,000',usd(total.usd))}${tile('Per script',usd(total.usd/total.n,6))}${tile('Mean per script',secs(total.seconds))}</div>
-      <div class="stage">${cuts.map((cut,i)=>cut.length?`<i class="s${i}" data-width="${100*sum(cut.map(s=>s.cost))/total.usd}" title="${namesForStage[i]} · ${usd(sum(cut.map(s=>s.cost)))}"></i>`:'').join('')}</div>
+      <div class="windows">${tile('Per 1,000',costText(total.usd))}${tile('Per script',costText(total.usd/total.n))}${tile('Mean latency',secs(total.seconds))}</div>
+      <div class="stage">${cuts.map((cut,i)=>cut.length?`<i class="s${i}" data-width="${100*sum(cut.map(s=>s.cost))/total.usd}" title="${namesForStage[i]} · ${costText(sum(cut.map(s=>s.cost)))}"></i>`:'').join('')}</div>
       <div class="scroll"><table><thead><tr><th>Stage</th><th>Scripts</th><th>Calls</th><th>Cost</th><th>Mean</th></tr></thead>
-      <tbody>${cuts.map((cut,i)=>cut.length?`<tr><td><span class="legend s${i}"><i class="dot"></i>${namesForStage[i]}</span></td><td>${num(cut.length)}</td><td>${num(sum(cut.map(s=>s.calls??1)))}</td><td>${usd(sum(cut.map(s=>s.cost)))}</td><td>${secs(mean(cut.map(s=>s.seconds)))}</td></tr>`:'').join('')}</tbody></table></div>
+      <tbody>${cuts.map((cut,i)=>cut.length?`<tr><td><span class="legend s${i}"><i class="dot"></i>${namesForStage[i]}</span></td><td>${num(cut.length)}</td><td>${num(sum(cut.map(s=>s.calls??1)))}</td><td>${costText(sum(cut.map(s=>s.cost)))}</td><td>${secs(mean(cut.map(s=>s.seconds)))}</td></tr>`:'').join('')}</tbody></table></div>
       <h3 class="space">Response time</h3>
       <div class="scroll"><table><thead><tr><th>Unit</th><th>Mean</th><th>Median</th><th>95th pct.</th></tr></thead>
       <tbody>${[['CCI message',turnTimes],['Whole script',times],['Fallback only',cuts[3].map(x=>x.seconds)]].filter(([,t])=>t.length).map(([k,t])=>`<tr><td>${k}</td><td>${secs(mean(t))}</td><td>${secs(stat(t,.5))}</td><td>${secs(stat(t,.95))}</td></tr>`).join('')}</tbody></table></div>
       <p class="hint">${num(turnTimes.length)} CCI responses to ${num(total.n)} scripts. ${pick(a,'','See slowest conversations →','',{sort:'time'})}</p></article>`;
   }
-  root.innerHTML=heading('Estimated operating cost in USD using the recorded model charges.')+
+  root.innerHTML=heading(`Costs in Indian paise. ${benchmarkCost.caption}.`)+
   `<section class="grid">${arms.map(costCard).join('')}</section>
     ${businessCosts()}
     <section class="panel prose"><h2>How these figures are calculated</h2>
     <p>${mode==='original'?'Only the original CCI calls count here.':'Each estimate starts with CCI and one Gemma review per script. It adds a DeepSeek review only when Gemma flags a problem, then the selected fallback only when both models flag it.'} A call is one model request. A script can include several messages and model calls.</p>
+    <p>Costs are converted after summing the provider charges. CSV exports include both paise and USD. The original JSON logs retain USD. One rupee equals 100 paise.</p>
     <p>Times are estimates formed by adding recorded durations for the selected stages, excluding customer think time. Each stage mean covers only scripts reaching that stage. Whole-script times include every CCI response. The replay experiment also counts the entire second conversation.</p>
-    <p>For the research comparison both verifiers actually reviewed every transcript. Experimental fallback charges were ${usd(data.usage.repair.usd)} for ${data.usage.repair.n} repairs and ${usd(data.usage.fresh.usd)} for ${data.usage.fresh.n} unique replays. The same replay is attributed to each eligible model when estimating its standalone cost.</p></section>`;
+    <p>For the research comparison both verifiers actually reviewed every transcript. Experimental fallback charges were ${costText(data.usage.repair.usd)} for ${data.usage.repair.n} repairs and ${costText(data.usage.fresh.usd)} for ${data.usage.fresh.n} unique replays. The same replay is attributed to each eligible model when estimating its standalone cost.</p></section>`;
 }
 
 
@@ -294,11 +295,11 @@ function caseURL(c,i){
   return queryURL('case/'+c.id,{...allParams(),page:1+Math.floor(i/pageSize)});
 }
 function exportCSV(){
-  const fields=['ID','Business','Shop','Model','Method','Initial grade','Gemma alert','DeepSeek alert','Both flagged','Fallback used','Fallback model','Fallback action','Fallback calls','Fallback tool calls','Fallback USD','Fallback seconds','Change','Final grade','Reasons','Estimated USD','Estimated seconds','Opening message','Details'];
+  const fields=['ID','Business','Shop','Model','Method','Initial grade','Gemma alert','DeepSeek alert','Both flagged','Fallback used','Fallback model','Fallback action','Fallback calls','Fallback tool calls','Fallback paise','Fallback USD','Fallback seconds','Change','Final grade','Reasons','Estimated paise','Estimated USD','Estimated seconds','Opening message','Details'];
   const cells=[fields];
   for(const c of selected)for(const a of arms){
     const x=c.pair[a];
-    cells.push([c.id,c.business,data.shops[c.shop],names[a],methods[mode],x.r.outcome,x.g.flag,x.d.flag,x.flag,x.used,x.used?data.fallback:'',x.used?(x.next.action||mode):'',x.used?x.next.calls:0,x.used?x.next.tools.length:0,x.used?x.next.cost.toFixed(9):0,x.used?x.next.seconds.toFixed(3):0,mode==='original'?'Baseline':changeLabels[x.change],x.next.outcome,x.next.why.join(' · '),x.usd.toFixed(9),x.time.toFixed(3),x.r.turns[0].customer,location.origin+location.pathname+queryURL('case/'+c.id)]);
+    cells.push([c.id,c.business,data.shops[c.shop],names[a],methods[mode],x.r.outcome,x.g.flag,x.d.flag,x.flag,x.used,x.used?data.fallback:'',x.used?(x.next.action||mode):'',x.used?x.next.calls:0,x.used?x.next.tools.length:0,x.used?benchmarkCost.toPaise(x.next.cost).toFixed(6):0,x.used?x.next.cost.toFixed(9):0,x.used?x.next.seconds.toFixed(3):0,mode==='original'?'Baseline':changeLabels[x.change],x.next.outcome,x.next.why.join(' · '),benchmarkCost.toPaise(x.usd).toFixed(6),x.usd.toFixed(9),x.time.toFixed(3),x.r.turns[0].customer,location.origin+location.pathname+queryURL('case/'+c.id)]);
   }
   const quote=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
   save('cci-'+mode+'.csv',cells.map(r=>r.map(quote).join(',')).join('\r\n'),'text/csv;charset=utf-8');
@@ -316,7 +317,7 @@ function caseGrid(){
   const resultCell=(c,a)=>{
     const x=c.pair[a], v=x.next;
     const note=x.used?'Fallback · '+changeLabels[x.change]:!x.ok&&mode!=='original'?'Missed by review':labels[v.outcome];
-    return `<td data-label="${names[a]}">${pill(note,x.ok?'good':'bad')}<small>${usd(x.usd,6)} · ${secs(x.time)}</small></td>`;
+    return `<td data-label="${names[a]}">${pill(note,x.ok?'good':'bad')}<small>${costText(x.usd)} · ${secs(x.time)}</small></td>`;
   };
   document.querySelector('#results').innerHTML=`<div class="row filterrow"><b aria-live="polite">${num(n)} of ${num(rows.length)} conversations</b>
     <div class="inline">${arms.map(a=>'<span class="err">'+names[a]+' errors · '+count(selected,c=>!c.pair[a].ok)+'</span>').join('')}<button class="btn" id="export" ${n?'':'disabled'}>Export CSV</button></div></div>
@@ -340,7 +341,7 @@ function conversations(){
     ${mode==='repair'?controls('action','All fallback actions',fallbackActions):''}
     ${controls('sort','Sort by ID',{cost:'Highest cost',time:'Longest duration',turns:'Most turns'})}${anchor(listURL(),'Reset filters','quiet')}</div>
     </form><div id="results"></div></section>
-    <p class="hint">An outcome filter matches either model unless you select one. Each row shows both versions. Cost and duration are estimated for the selected method. The CSV contains two rows per matching script.</p>`;
+    <p class="hint">An outcome filter matches either model unless you select one. Each row shows both versions. Cost and duration are estimated for the selected method. The CSV includes both models, with charges in paise and the original USD.</p>`;
   const form=document.querySelector('#filters');
   form.onsubmit=e=>e.preventDefault();
   form.oninput=()=>{
@@ -373,8 +374,8 @@ function traceBlock(a,part,text){
 }
 function billing(x){
   const stageNames=['CCI','Gemma','DeepSeek review',stageLabel()];
-  return `<details class="details"><summary>${usd(x.usd,6)} · ${secs(x.time)} · ${sum(x.stages.map(s=>s.calls??1))} model calls</summary>
-    <table><thead><tr><th>Stage</th><th>Calls</th><th>USD</th><th>Time</th></tr></thead><tbody>${x.stages.map((s,i)=>`<tr><td>${stageNames[i]}</td><td>${s.calls??1}</td><td>${usd(s.cost,7)}</td><td>${secs(s.seconds)}</td></tr>`).join('')}</tbody></table><p class="hint">Estimated from logged usage and elapsed time per stage.</p></details>`;
+  return `<details class="details"><summary>${costText(x.usd)} · ${secs(x.time)} · ${sum(x.stages.map(s=>s.calls??1))} model calls</summary>
+    <table><thead><tr><th>Stage</th><th>Calls</th><th>Cost</th><th>Time</th></tr></thead><tbody>${x.stages.map((s,i)=>`<tr><td>${stageNames[i]}</td><td>${s.calls??1}</td><td>${costText(s.cost)}</td><td>${secs(s.seconds)}</td></tr>`).join('')}</tbody></table><p class="hint">Estimated from logged usage and elapsed time per stage.</p></details>`;
 }
 function exchanges(turns,a,annotations=[]){
   return turns.map((t,i)=>{
@@ -385,7 +386,7 @@ function exchanges(turns,a,annotations=[]){
      <div class="bubble user"><b>Customer</b>${esc(t.customer)}</div>
      <div class="bubble"><b>${t.calls?'CCI':'DeepSeek'}</b>${esc(t.business)}${(t.products||t.displayed_products||[]).map(p=>'<br>'+esc(p)).join('')}</div>
      ${notes.map(z=>`<div class="tip bad">${esc(reasonText(z.reason))}</div>`).join('')}
-     ${t.calls?traceBlock(a,'turns-'+i,t.calls+' model calls · '+usd(t.cost,7)+' · '+secs(t.seconds)):''}
+     ${t.calls?traceBlock(a,'turns-'+i,t.calls+' model calls · '+costText(t.cost)+' · '+secs(t.seconds)):''}
      </div>`;
   }).join('');
 }
@@ -410,8 +411,8 @@ function detailPanel(c,a){
     <div class="space caption">${used?'Final proposal':'CCI proposal'}</div>${lists(v.offers,'No selection on offer')}
     ${used?`<details class="details"><summary>Original proposal and grade</summary>${lists(r.offers,'No selection on offer')}${r.errors.map(er=>`<p class="hint">${er.step?'Step '+er.step:'Final check'} · ${esc(reasonText(er.reason))}</p>`).join('')}</details>`:''}
     ${reviewTable(x,a)}${billing(x)}
-    ${used&&mode==='repair'?`<div class="details"><div class="row"><h3>Fallback · DeepSeek V4 Pro</h3>${pill(fallbackActions[v.action]||v.action)}</div><p class="hint">${v.calls} model calls · ${v.tools.length} tool calls · ${usd(v.cost,6)} · ${secs(v.seconds)}</p><div class="bubble"><b>DeepSeek</b>${esc(v.reply||'Kept the existing response.')}</div>${tools(v,a)}</div>`:''}
-    ${used&&mode==='fresh'?`<h3 class="space">Fallback · Fresh replay</h3><p class="hint">${v.calls} model calls · ${v.tools.length} tool calls · ${usd(v.cost,6)} · ${secs(v.seconds)}</p>${tools(v,a)}${exchanges(v.dialogue.flatMap((t,i,all)=>'customer' in t?[{...t,new:i>0&&!!all[i-1].conversation}]:[]),a+'-replay')}<details class="details"><summary>Original CCI conversation</summary>${original}</details>`:
+    ${used&&mode==='repair'?`<div class="details"><div class="row"><h3>Fallback · DeepSeek V4 Pro</h3>${pill(fallbackActions[v.action]||v.action)}</div><p class="hint">${v.calls} model calls · ${v.tools.length} tool calls · ${costText(v.cost)} · ${secs(v.seconds)}</p><div class="bubble"><b>DeepSeek</b>${esc(v.reply||'Kept the existing response.')}</div>${tools(v,a)}</div>`:''}
+    ${used&&mode==='fresh'?`<h3 class="space">Fallback · Fresh replay</h3><p class="hint">${v.calls} model calls · ${v.tools.length} tool calls · ${costText(v.cost)} · ${secs(v.seconds)}</p>${tools(v,a)}${exchanges(v.dialogue.flatMap((t,i,all)=>'customer' in t?[{...t,new:i>0&&!!all[i-1].conversation}]:[]),a+'-replay')}<details class="details"><summary>Original CCI conversation</summary>${original}</details>`:
     `<h3 class="space">CCI conversation</h3>${original}`}
     ${r.errors.filter(x=>!x.step).map(er=>`<div class="tip bad"><b>End of conversation</b><br>${esc(reasonText(er.reason))}</div>`).join('')}
   </article>`;
@@ -429,10 +430,10 @@ function renderTrace(log,part){
         const adj=c.adjusted_output?.[k]?.probabilities?.[v.choice];
         return `<div class="lineitem"><b>${esc(k)}</b> · ${esc(v.choice)} <small>${pct(score,1)}${adj!==undefined?' → '+pct(adj,1)+' calibrated':''}</small></div>`;
       }).join('');
-      return `<details class="trace"><summary>${i+1}. ${esc(c.kind)} · ${usd(c.cost,7)}</summary>${choices}<p class="hint">${esc(c.served_model)} · ${num(c.total_tokens)} tokens</p><details><summary>Request</summary>${pretty(c.sent_input)}</details><details><summary>Response</summary>${pretty(c.output)}</details>${c.adjusted_output?`<details><summary>Calibrated scores</summary>${pretty(c.adjusted_output)}</details>`:''}</details>`;
+      return `<details class="trace"><summary>${i+1}. ${esc(c.kind)} · ${costText(c.cost)}</summary>${choices}<p class="hint">${esc(c.served_model)} · ${num(c.total_tokens)} tokens</p><details><summary>Request</summary>${pretty(c.sent_input)}</details><details><summary>Response</summary>${pretty(c.output)}</details>${c.adjusted_output?`<details><summary>Calibrated scores</summary>${pretty(c.adjusted_output)}</details>`:''}</details>`;
     }).join('')+(turn.storefront.length?`<details class="trace"><summary>Storefront requests</summary>${pretty(turn.storefront)}</details>`:'');
   }
-  return log[part].map((m,i)=>`<details class="trace"><summary>Call ${i+1} · ${secs(m.ms/1000)} · ${usd(m.usage.cost,7)}</summary><b>Request</b>${pretty(m.request)}<b>Reply</b>${pretty(m.response)}<b>Usage</b>${pretty(m.usage)}</details>`).join('');
+  return log[part].map((m,i)=>`<details class="trace"><summary>Call ${i+1} · ${secs(m.ms/1000)} · ${costText(m.usage.cost)}</summary><b>Request</b>${pretty(m.request)}<b>Reply</b>${pretty(m.response)}<b>Recorded usage (cost in USD)</b>${pretty(m.usage)}</details>`).join('');
 }
 async function fetchJSON(url){
   const res=await fetch(url);

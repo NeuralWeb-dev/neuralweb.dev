@@ -28,7 +28,7 @@ function summary(){
   }
   for(const [m,name] of Object.entries(methods)){
     const u=data.usage[m];
-    node(byId('usage'),'p',name+' · '+u.n+' runs · '+u.calls+' model calls · $'+u.usd.toFixed(4)+' total · '+u.mean_seconds.toFixed(2)+' s per run on average');
+    node(byId('usage'),'p',name+' · '+u.n+' runs · '+u.calls+' model calls · '+benchmarkCost.display(u.usd)+' total · '+u.mean_seconds.toFixed(2)+' s per run on average');
   }
   node(byId('usage'),'p','These costs cover only the DeepSeek fallback. A replay measures the whole conversation. A repair measures one final response.');
 }
@@ -45,7 +45,7 @@ function column(grid,title,r){
   for(const error of r.why)node(panel,'p',error,'problem');
   for(const offer of r.offers)node(panel,'p',offer.map(format).join(' · '),'proposal');
   if(r.tools){
-    node(panel,'p',r.calls+' model calls · $'+r.cost.toFixed(5)+' · '+r.seconds.toFixed(2)+' s','hint');
+    node(panel,'p',r.calls+' model calls · '+benchmarkCost.display(r.cost)+' · '+r.seconds.toFixed(2)+' s','hint');
     const trace=node(panel,'details',undefined,'trace');
     node(trace,'summary','Tool calls and results ('+r.tools.length+')');
     for(const t of r.tools){

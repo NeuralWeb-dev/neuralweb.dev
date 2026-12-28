@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id)
 const names={raw:'Liquid · unmodified',calibrated:'Liquid · calibrated',jev:'Jev 1.14'}
 const categories={sal:'Salon',shop:'Shopping',res:'Restaurant',yog:'Yoga'}
 const order=['jev','raw','calibrated']
-const pct=n=>(100*n).toFixed(1)+'%',dollars=n=>'$'+n.toFixed(4)
+const pct=n=>(100*n).toFixed(1)+'%'
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const badge=m=>'<span class="'+(m.ok?'ok':'bad')+'">'+esc(m.grade)+'</span>'
 const table=(heads,rows,pick)=>'<div class="scroll"><table><thead><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr'+(r[0]===pick?' class="winner"':'')+'>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
@@ -14,20 +14,20 @@ function summary(s){
  $('lead').textContent='With power '+s.setting+', Liquid passed '+groups.calibrated.scored.passed+' of 1,000. It gained '+a.gained+' cases and lost '+a.lost+' against unmodified Liquid. It '+delta(j.net,'Jev')+'.'
  $('scores').innerHTML=table(['Model','Correct','Missed','Accuracy','Wrong offer','Stuck','Total cost','Mean / turn'],order.map(key=>{
    let r=groups[key].scored
-   return [names[key],r.passed,r.missed,pct(r.accuracy),r.outcomes['wrong offer']||0,r.outcomes.stuck||0,dollars(r.usd),r.mean_turn.toFixed(2)+' s']
+   return [names[key],r.passed,r.missed,pct(r.accuracy),r.outcomes['wrong offer']||0,r.outcomes.stuck||0,benchmarkCost.display(r.usd),r.mean_turn.toFixed(2)+' s']
  }),names.calibrated)
  $('progress').innerHTML='<p class="hint">All three runs used the same interpreter, including the new question types. Their scripts have zero overlap with the calibration set. The model comparison uses unchanged automatic grading. Timing includes rate-limit waits.</p>'
  $('domain').innerHTML=table(['Activity','Scripts','Jev','Raw Liquid','Calibrated Liquid','Gained vs Jev','Lost vs Jev'],Object.keys(categories).map(k=>[categories[k],groups.jev.by_domain[k].n,...order.map(n=>groups[n].by_domain[k].passed),j.by_activity[k].gained,j.by_activity[k].lost]))+
  '<p class="hint">On the same scripts, calibrated Liquid passed '+j.gained+' that Jev missed and missed '+j.lost+' that Jev passed. Both missed '+j.both_miss+'.</p>'
- $('settings').innerHTML=table(['Power','Graded','Passed','Accuracy','Wrong offers','Passed on 920¹','Cost for 1,000'],s.calibration.map(d=>[d.power,d.scored,d.matched,pct(d.matched/d.scored),d.outcomes['wrong offer']||0,d.text_only_matched,dollars(d.usd)]),s.setting)+'<div class="hint">¹ Sensitivity check on the 920 scripts without legacy checks. The highlighted setting was frozen before the first holdout request.</div>'
+ $('settings').innerHTML=table(['Power','Graded','Passed','Accuracy','Wrong offers','Passed on 920¹','Cost for 1,000'],s.calibration.map(d=>[d.power,d.scored,d.matched,pct(d.matched/d.scored),d.outcomes['wrong offer']||0,d.text_only_matched,benchmarkCost.display(d.usd)]),s.setting)+'<div class="hint">¹ Sensitivity check on the 920 scripts without legacy checks. The highlighted setting was frozen before the first holdout request.</div>'
  $('cases').hidden=false
 }
 function trace(t){
- let calls=t.calls.map(c=>'<div><b>'+esc(c.kind)+'</b> · $'+Number(c.cost).toFixed(7)+'<br>'+c.votes.map(v=>esc(v[0])+' → '+esc(v[1])+' · '+pct(v[2])+(v[3]===v[2]?'':' → '+pct(v[3]))+'<br><small>'+esc(v[5])+'</small>').join('<br>')+'</div>').join('')
+ let calls=t.calls.map(c=>'<div><b>'+esc(c.kind)+'</b> · '+benchmarkCost.display(c.cost)+'<br>'+c.votes.map(v=>esc(v[0])+' → '+esc(v[1])+' · '+pct(v[2])+(v[3]===v[2]?'':' → '+pct(v[3]))+'<br><small>'+esc(v[5])+'</small>').join('<br>')+'</div>').join('')
  return '<details class="trace"><summary>'+t.calls.length+' model calls and scores</summary>'+calls+'</details>'
 }
 function transcript(m,key,diff){
- let costs=' · $'+m.usd.toFixed(6)
+ let costs=' · '+benchmarkCost.display(m.usd)
  return '<article><h3>'+names[key]+'</h3>'+badge(m)+'<small>'+costs+'</small>'+
    (m.reasons.length?'<p class="hint">'+esc(m.reasons.join(' / '))+'</p>':'')+
    m.turns.map((t,i)=>'<div class="turn '+((i+1===diff&&key!=='jev')?'different':'')+'"><small>Turn '+(i+1)+(t.continued?' · new conversation':'')+(t.clarification?' · clarification':'')+(t.link?' · link issued':t.preview?' · draft':'')+' · '+t.seconds+' s</small><p><b>'+esc(t.customer)+'</b></p><p>'+esc(t.reply)+'</p>'+trace(t)+'</div>').join('')+'</article>'
