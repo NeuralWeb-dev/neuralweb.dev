@@ -50,7 +50,7 @@ b{font-weight:600}
 #overview{margin:26px 0 32px;background:var(--panel);border-radius:12px;padding:20px}
 #overview h2{font-size:26px}
 #overview button{font-size:13px;padding:7px 11px}
-#overview table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:1080px;font-variant-numeric:tabular-nums}
+#overview table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:920px;font-variant-numeric:tabular-nums}
 #overview th,#overview td{padding:11px 6px;text-align:center;border-bottom:1px solid var(--line);line-height:1.35}
 #overview th{font-size:13px;font-weight:600}
 #overview th:first-child{width:132px;text-align:left;position:sticky;left:0;background:var(--panel)}
@@ -67,13 +67,14 @@ b{font-weight:600}
 <div class="kicker">Banyan &nbsp; / &nbsp; Question answering</div>
 <h1>Finding the right data</h1>
 <section id="overview" hidden aria-label="Qwen4 results by method">
-<div class="row"><h2>Qwen4 comparison</h2><div role="group" aria-label="Questions included"><button id="allScores">All scored trials</button> <button id="sharedScores">Matched questions</button></div></div>
-<div class="scroll" tabindex="0" role="region" aria-label="Seven methods compared">
-<table><thead><tr><th scope="col">Method</th><th scope="col">HTTP only</th><th scope="col">HTTP<br>+ Python</th><th scope="col">HTTP + Python<br>+ Exa</th><th scope="col">HTTP + Python<br>+ Parallel Fast</th><th scope="col">HTTP + Python<br>+ Parallel Advanced</th><th scope="col">ARD</th><th scope="col">ARD<br>+ Python</th></tr></thead>
+<div class="row"><h2>Qwen4 comparison</h2><div role="group" aria-label="Questions included"><button id="allScores">All trials</button> <button id="sharedScores">Matched questions</button></div></div>
+<small>All methods have HTTP access. Only the first baseline runs without Python.</small>
+<div class="scroll" tabindex="0" role="region" aria-label="Six methods compared">
+<table><thead><tr><th scope="col">Method</th><th scope="col">HTTP<br>(no Python)</th><th scope="col">HTTP</th><th scope="col">Exa</th><th scope="col">Parallel Fast</th><th scope="col">Parallel Advanced</th><th scope="col">ARD</th></tr></thead>
 <tbody><tr id="accuracyRow"><th scope="row">Accuracy</th></tr><tr id="latencyRow"><th scope="row">Median latency</th></tr><tr id="gpuRow"><th scope="row">Inference per question</th></tr><tr id="searchRow"><th scope="row">Search per question</th></tr><tr id="costRow"><th scope="row">Est. total per question</th></tr></tbody></table></div>
 <small id="scopeNote" aria-live="polite"></small>
 <details><summary>How these numbers are calculated</summary>
-<p>Accuracy counts fully correct answers. Each column uses measured trials, including misses and timeouts. Interrupted and ungraded trials are excluded. Matched questions have scores for every method with data. The detailed comparisons below can use different subsets or carry over earlier successes.</p>
+<p>Accuracy counts fully correct answers. Each column uses measured trials, including misses and timeouts. We reviewed answers the automatic grader could not parse against the original answer keys. The full view counts interruptions without an answer as misses. The matched view excludes those questions from every column. The detailed comparisons below can use different subsets or carry over earlier successes.</p>
 <p>Latency includes tool calls. The Exa column combines Qwen4 trials on Nebius and OpenRouter. OpenRouter reports a total that includes search. We allocate <a href="https://openrouter.ai/tool/web-search/">$0.007 per Exa search</a> to search, including cache hits for comparison. For OpenRouter we subtract this amount from the reported total to calculate inference. <a href="https://docs.parallel.ai/search/modes">Parallel search rates</a> are $0.001 for Fast and $0.005 for Advanced. Nebius trials estimate GPU cost from mean trial time at $2 per GPU-hour shared by 32 trials, plus recorded ARD fees where applicable. Provider differences can affect latency and cost. Totals use unrounded amounts and exclude setup, idle time, separate retry trials and storage.</p>
 <p>ARD uses the original catalog. The HTTP runs let the model recover from blocked publisher requests. Earlier ARD runs treated some of those errors as interruptions. Each method targets the same 2,000 questions.</p>
 </details></section>
@@ -82,7 +83,7 @@ b{font-weight:600}
 <div id="app" hidden>
 <p id="progress" role="status"></p>
 <div id="runs" role="group" aria-label="Experiment">
-<button data-run="qwen">Qwen4</button><button data-run="python">Qwen4 + Python</button><button hidden id="catalogs" data-run="catalogs">Catalog comparison</button><button hidden id="inkling" data-run="inkling">Inkling · Original ARD</button><button hidden data-run="http">Qwen4 · HTTP only</button><button hidden data-run="http-web">Qwen4 · Python + Exa</button><button hidden data-run="http-parallel">Qwen4 · Python + Parallel Fast</button><button hidden data-run="http-advanced">Qwen4 · Python + Parallel Advanced</button><button data-run="lfm">LFM3 · Stopped</button>
+<button data-run="qwen">Qwen4</button><button data-run="python">Qwen4 + Python</button><button hidden id="catalogs" data-run="catalogs">Catalog comparison</button><button hidden id="inkling" data-run="inkling">Inkling · Original ARD</button><button hidden data-run="http">Qwen4 · HTTP only</button><button hidden data-run="http-web">Qwen4 · Exa</button><button hidden data-run="http-parallel">Qwen4 · Parallel Fast</button><button hidden data-run="http-advanced">Qwen4 · Parallel Advanced</button><button data-run="lfm">LFM3 · Stopped</button>
 </div>
 <div id="views" hidden><button id="combined">Keep baseline successes</button> <button id="measured">Python trials only</button></div>
 <section id="summary">
@@ -109,7 +110,7 @@ b{font-weight:600}
 <script>
 const el=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US')
 const baseLabels={both:'Both correct','Files only':'Files correct only','ARD only':'ARD correct only',neither:'Both wrong',interrupted:'Interrupted',review:'Needs review'}
-const titles={'http-advanced':'Qwen4 · Python with and without Parallel Advanced','http-parallel':'Qwen4 · Python with and without Parallel Fast',http:'Qwen4 · HTTP only','http-web':'Qwen4 · Python with and without Exa',inkling:'Inkling-2-mini · Original ARD',catalogs:'ARD with Python · Catalog comparison',qwen:'Qwen4 35B A3B',python:'Qwen4 with Python',lfm:'LFM3 1.7B'}
+const titles={'http-advanced':'Qwen4 · HTTP with and without Parallel Advanced','http-parallel':'Qwen4 · HTTP with and without Parallel Fast',http:'Qwen4 · HTTP only','http-web':'Qwen4 · HTTP with and without Exa',inkling:'Inkling-2-mini · Original ARD',catalogs:'ARD · Catalog comparison',qwen:'Qwen4 35B A3B',python:'Qwen4 with Python',lfm:'LFM3 1.7B'}
 const grade={pending:'Pending',full:'Correct',wrong:'Wrong',none:'No answer',partial:'Partial',partly:'Partial',ungraded:'Ungraded'}
 let labels=baseLabels,names,data,run,page=0,combined=true,visibleRows
 const size=25
@@ -240,11 +241,12 @@ function overview(snapshot,mode){
  el('sharedScores').setAttribute('aria-pressed',matched)
  const rows=['accuracyRow','latencyRow','gpuRow','searchRow','costRow'].map(el)
  rows.forEach(row=>row.replaceChildren(row.firstElementChild))
- for(const key of ['plain','python','web','parallel','advanced','ard','ardPython']){
+ for(const key of ['plain','python','web','parallel','advanced','ardPython']){
   const r=group[key]||{n:0},n=r.n
   const accuracy=add(rows[0],'td',n?(100*r.correct/n).toFixed(1)+'%':'—')
   add(accuracy,'small',n?fmt(r.correct)+' correct':['web','parallel','advanced'].includes(key)&&!snapshot.scorecard.all[key]?.n?(snapshot['http-'+key]?.phase||'Queued'):'No scores')
-  add(accuracy,'small',fmt(n)+' / 2,000 scored')
+  add(accuracy,'small',fmt(n)+' / 2,000 included')
+  if(r.interrupted) add(accuracy,'small',fmt(r.interrupted)+' interrupted')
   if(key==='web' && n && r.openrouterTrials!=null) add(accuracy,'small',fmt(n-r.openrouterTrials)+' Nebius · '+fmt(r.openrouterTrials)+' OpenRouter')
   add(rows[1],'td',n?r.medianSeconds.toFixed(1)+' s':'—')
   const money=value=>n && Number.isFinite(value)?'$'+value.toFixed(4):'—'
@@ -253,7 +255,7 @@ function overview(snapshot,mode){
   if(['web','parallel','advanced'].includes(key) && n && r.searchCount!=null) add(search,'small',fmt(r.searchCount)+' searches · '+(r.searchCount/n).toFixed(2)+' per question')
   add(rows[4],'td',money(r.cost)).style.fontWeight='700'
  }
- el('scopeNote').textContent=snapshot.date+' · '+(matched?'Same questions across methods with results.':'Each method includes its own scored questions. Sample sizes vary.')
+ el('scopeNote').textContent=snapshot.date+' · '+(matched?'Questions completed by all six methods.':'All 2,000 questions per method. Interruptions without an answer count as misses.')
  el('overview').hidden=false
 }
 async function init(){
