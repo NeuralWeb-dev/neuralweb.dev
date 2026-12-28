@@ -248,3 +248,26 @@ th.group{text-align:center;color:var(--accent);font-size:12px}
 @media(max-width:1060px){.performance>div{padding-left:6px}.performance small{font-size:11px}}
 @media(max-width:840px){.costnote{flex-wrap:wrap;gap:4px}.performance>div{padding-left:12px}.performance small{font-size:12px}}
 @media(max-width:535px){.performance>div{padding-left:2cqi}.performance small{font-size:clamp(10px,3.5cqi,12px)}.performance strong{font-size:clamp(13px,4.8cqi,16px)}.fbstrip{font-size:12px}}
+
+/* Keep the independent experiment visually distinct from the paired runs. */
+.deepseek{--accent:#236298}
+.standalone{display:grid;grid-template-columns:minmax(270px,2fr) 3fr;align-items:center;gap:24px;border-left:4px solid var(--accent)}
+.standalone .kicker{color:var(--accent)}
+.standalone h2{font-size:22px}
+.standalone .score{margin-bottom:0}
+.standalone .performance{background:#f2f7fb;margin:10px 0 6px;padding-block:8px}
+.standalone p,.composition,.replaySource,.notice{font-size:14px;color:var(--muted)}
+.combined{margin:24px 0 14px}
+.combined .hint{margin-top:3px;font-size:14px}
+.composition{display:flex;flex-wrap:wrap;gap:4px 20px;margin:-2px 0 14px}
+.composition b{color:var(--fg)}
+.replaySource{margin:-4px 0 12px;color:var(--accent)}
+.transcripts article:only-child{grid-column:1/-1}
+.notice{margin:-10px 0 15px;flex-wrap:wrap;gap:5px}
+.grid .panel>.row:first-child{flex-wrap:wrap;gap:6px}
+@media(max-width:840px){
+  .standalone{grid-template-columns:1fr;gap:14px}
+  .standalone h2{font-size:19px}
+  .standalone .performance strong{font-size:clamp(13px,4.4cqi,17px)}
+  .composition{font-size:13px}
+}

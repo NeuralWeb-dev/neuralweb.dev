@@ -8,27 +8,29 @@
 <title>CCI · Model plus tools after a flag</title>
 <link rel="stylesheet" href="ultra-calibration-20261227.css?v=619854bc7c4e">
 <link rel="stylesheet" href="flagged-tools-20261227.css?v=0cbde4e37b3c">
+<script src="transcript.js?v=f9e0ba36f540" defer></script>
 <script src="benchmark-cost.js?v=9fb97c64ac39" defer></script>
-<script src="flagged-tools-20261227.js?v=6009e4e3cc90" defer></script>
+<script src="flagged-tools-20261227.js?v=de9e60fc5981" defer></script>
 <header><b>CCI <i>/</i> Model plus tools</b><nav><a href="../">Full dashboard</a><a href="deepseek-verifiers-20261227.html">Verifier comparison</a><a href="flagged-tools-20261227.json" download>Download JSON</a></nav></header>
 <main>
 <section>
 <div class="caption">Revised holdout · 1,000 customer scripts per run</div>
 <h1>Can DeepSeek repair a flagged conversation?</h1>
 <p id="lead" aria-live="polite">Loading results…</p>
+<p id="standalone"></p>
 <div class="scroll"><table>
-<thead><tr><th>CCI model</th><th>Method</th><th>Before</th><th>Flagged</th><th>Fixed</th><th>New errors</th><th>All errors left</th><th>Correct / 1,000</th></tr></thead>
+<thead><tr><th>Starting model</th><th>Fallback</th><th>Before</th><th>Flagged</th><th>Fixed</th><th>New errors</th><th>All errors left</th><th>Combined / 1,000</th></tr></thead>
 <tbody id="summary"></tbody></table></div>
 <p class="hint">Every flagged conversation is included. “Fixed” shows corrections out of the original errors that were flagged. “New errors” counts previously correct results that the fallback broke. All errors left includes failures the verifiers missed. Select a count to inspect cases.</p>
 <p><b>Repair</b> gives DeepSeek V4 Pro the original dialogue and business tools for one final response. It can keep the result, add an answer, replace a proposal or withdraw it. It receives no benchmark answers, grades or verifier explanations.</p>
-<p><b>Fresh replay</b> gives DeepSeek the same customer script from the beginning with access to the tools. The simulated customer can respond. A script flagged in both runs was replayed once and scored against each baseline. The two methods are scored separately.</p>
+<p><b>DeepSeek replay</b> starts at the first customer message. DeepSeek uses the business tools independently of CCI. The simulated customer can respond. A script flagged in both runs was replayed once and scored against each baseline. The two methods are scored separately.</p>
 <div id="usage" class="hint"></div>
 </section>
 <section id="cases">
 <h2>Inspect conversations</h2>
 <div class="controls">
 <select id="arm" aria-label="CCI model"><option value="jev">Jev</option><option value="calibrated">Calibrated Liquid</option></select>
-<select id="method" aria-label="Method"><option value="repair">Repair</option><option value="fresh">Fresh replay</option></select>
+<select id="method" aria-label="Method"><option value="repair">Repair</option><option value="fresh">DeepSeek replay</option></select>
 <select id="filter" aria-label="Change in outcome"><option value="fixed">Fixed</option><option value="unresolved">Still wrong</option><option value="regression">New error</option><option value="retained">Stayed correct</option><option value="all">All flagged</option></select>
 <input id="query" type="search" placeholder="Search conversation, ID or tool" aria-label="Search conversations">
 </div>

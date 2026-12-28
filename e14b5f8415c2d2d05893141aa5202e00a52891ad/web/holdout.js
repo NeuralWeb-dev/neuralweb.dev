@@ -1,6 +1,6 @@
 'use strict';
 const root = document.querySelector('#main');
-const methods = {original:'CCI only', repair:'CCI + fallback', fresh:'Fresh replay'};
+const methods = {original:'CCI only', repair:'CCI + repair', fresh:'CCI + replay'};
 const pages = {fallback:'Model + tools fallback', overview:'Benchmark overview', cases:'Conversations', cost:'Cost & latency', method:'How to read the results'};
 const names = {jev:'Jev', calibrated:'Liquid'};
 const longNames = {jev:'Jev 1.14', calibrated:'Liquid D1.3 Ultra'};
@@ -10,6 +10,16 @@ const checks = {coverage:'Omission',constraints:'Constraint conflict',changes:'I
 const categories = {salon:'Salon', restaurant:'Restaurant', shopping:'Shopping', yoga:'Yoga'};
 const sources = {missed:'Missed by review',unresolved:'Still wrong',regression:'New error'};
 const arms = Object.keys(names);
+const columnNames={...names,deepseek:'DeepSeek'};
+const replayOnly=()=>mode==='fresh'&&page==='cases'&&query.get('scope')==='replays';
+const columns=()=>replayOnly()?['deepseek']:arms;
+const listSize=()=>replayOnly()?count(rows,c=>c.replay):rows.length;
+const opening=c=>replayOnly()?c.replay.dialogue.find(t=>'customer' in t).customer:c.runs.jev.turns[0].customer;
+const listResult=(c,a)=>{
+  if(a!=='deepseek')return c.pair[a];
+  const r=c.replay;
+  return {next:r,ok:yes(r),usd:r.cost,time:r.seconds,used:true};
+};
 const esc = x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const costText = benchmarkCost.display;
 const secs = n=>n.toFixed(2)+' s';
@@ -22,7 +32,8 @@ const pill = (text,cls='neutral')=>`<span class="pill ${cls}">${esc(text)}</span
 const yes = r=>r.outcome==='pass'||r.outcome==='recovered';
 const anchor = (href,text,cls='')=>`<a href="${esc(href)}" class="${cls}">${esc(text)}</a>`;
 const pretty = value=>`<pre>${esc(JSON.stringify(value,null,2))}</pre>`;
-const title = a=>`<span class="model ${a}"><i></i>${longNames[a]}</span>`;
+const title = (a,suffix='')=>`<span class="model ${a}"><i></i>${longNames[a]}${suffix}</span>`;
+const stageTitle = a=>title(a,mode==='original'?'':' + DeepSeek');
 const count = (rows,fn)=>rows.filter(fn).length;
 let data, rows, mode, query, current, page, selected;
 const queryURL=(tab,opts={})=>{
@@ -35,7 +46,7 @@ const allParams=()=>Object.fromEntries(query);
 const pick=(a,status,value,cls='',extra={})=>anchor(listURL(a,status,extra),value,cls);
 const fallbackActions={review:'Revised proposal',answer:'Additional answer',keep:'No change',withdraw:'Withdrawal'};
 const fallbackOnly=['fixed','regression','unresolved','retained','fallback','failedFallback'];
-const stageLabel=()=>mode==='repair'?'Fallback':methods[mode];
+const stageLabel=()=>mode==='fresh'?'DeepSeek replay':'DeepSeek repair';
 const changeLabels={fixed:'Fixed',retained:'Stayed correct',unresolved:'Still wrong',regression:'New error',missed:'Missed by review',clear:'Unchanged'};
 
 function result(r){
@@ -89,15 +100,17 @@ function makeRows(){
     const pair=Object.fromEntries(arms.map(a=>[a,result(c.runs[a])]));
     const both=pair.jev.ok===pair.calibrated.ok;
     const same=both?(pair.jev.ok?'bothGood':'bothBad'):(pair.jev.ok?'jevGood':'liquidGood');
-    return {...c,pair,same,types:typesFor(c)};
+    const replay=Object.values(c.runs).find(r=>r.fresh)?.fresh;
+    return {...c,pair,same,replay,types:typesFor(c)};
   });
 }
 function methodTabs(){
+  if(replayOnly())return anchor(queryURL(current,{status:'fallback'}),'Compare both CCI runs →');
   return Object.entries(methods).filter(([k])=>page!=='fallback'||k!=='original').map(([k,v])=>`<a ${mode===k?'aria-current="true"':''} href="${esc(queryURL(current,{...allParams(),mode:k,page:''}))}">${v}</a>`).join('');
 }
 function heading(subtitle){
   const tabs=methodTabs();
-  return `<div class="head"><div><div class="kicker">Revised holdout &nbsp; / &nbsp; 27 Dec 2026</div><h1>${pages[page]}</h1><p class="sub">${subtitle}</p></div>
+  return `<div class="head"><div><div class="kicker">Revised holdout &nbsp; / &nbsp; 27 Dec 2026</div><h1>${replayOnly()?'DeepSeek replays':pages[page]}</h1><p class="sub">${subtitle}</p></div>
   ${page==='method'?'':`<div class="tabs" aria-label="Scoring method">${tabs}</div>`}</div>`;
 }
 function totals(a,subset=rows){
@@ -116,16 +129,43 @@ function performanceSummary(t){
     ${tile('P95 latency',secs(t.p95))}
   </a>`;
 }
+// A replay belongs to a script. Its grade replaces the original only in
+// the runs that triggered it. Count its cost and outcome once in isolation.
+function replaySummary(nextHeading){
+  if(mode!=='fresh')return '';
+  const replays=rows.map(c=>c.replay).filter(Boolean);
+  const n=replays.length;
+  if(!n)return '';
+  const ok=count(replays,yes), times=replays.map(r=>r.seconds);
+  const shared=count(rows,c=>arms.every(a=>c.pair[a].used));
+  const link=(status,text,cls='')=>pick('',status,text,cls,{scope:'replays'});
+  return `<section class="panel standalone deepseek">
+    <div><div class="kicker">Independent replays</div>
+      <h2>DeepSeek V4 Pro + tools</h2>
+      <div class="score"><strong>${pct(ok,n)}</strong><div>
+      ${link('correct',ok+' of '+n+' correct')}${link('errors',(n-ok)+' replay errors →','err')}</div></div>
+    </div>
+    <div><p>DeepSeek handled each flagged script from the first message, without CCI. Reviewers flagged ${shared} scripts in both CCI runs. Each script counts once here.</p>
+      <div class="performance">${tile('Cost per replay',costText(mean(replays.map(r=>r.cost))))}${tile('Mean latency',secs(mean(times)))}${tile('P95 latency',secs(stat(times,.95)))}</div>
+      ${link('','Inspect all '+n+' scripts →','cta')}</div>
+    </section>
+    <div class="combined"><h2>${nextHeading}</h2><p class="hint">Each starting model keeps its unflagged CCI results. DeepSeek replaces only its flagged results.</p></div>`;
+}
+function scoreBreakdown(a,t){
+  if(mode!=='fresh')return '';
+  const used=fallbackStats(a), passed=used.n-used.failed;
+  return `<p class="composition"><span>CCI <b>${t.ok-passed} of ${t.n-used.n}</b> correct</span><span>DeepSeek <b>${passed} of ${used.n}</b> correct</span></p>`;
+}
 function scoreCard(a){
   const t=totals(a), delta=t.ok-t.before;
   const metric=(name,n,filter,style='')=>`<a class="${style}" href="${listURL(a,filter)}"><span>${name}</span><b>${n}</b></a>`;
   const methodsRan=mode!=='original';
   return `<article class="panel ${a}">
-  <div class="row">${title(a)}${methodsRan?pill((delta>0?'+':'')+delta+' correct',delta>=0?'good':'bad'):pill('Baseline')}</div>
+  <div class="row">${stageTitle(a)}${methodsRan?pill((delta>0?'+':'')+delta+' correct',delta>=0?'good':'bad'):pill('Baseline')}</div>
   <div class="score"><strong>${pct(t.ok,t.n)}</strong><div>${pick(a,'correct',t.ok+' correct')}${pick(a,'errors',t.bad+' errors →','err')}</div>
   <div class="baseline">${methodsRan?'CCI alone':'Conversations'}<b>${methodsRan?pct(t.before,t.n):num(t.n)}</b></div></div>
-  <div class="metrics">${methodsRan?
-     metric('Initial errors',t.n-t.before,'initial')+metric('Fallbacks',fallbackStats(a).n,'fallback')+metric('Fixed',t.fixed,'fixed','win')+metric('New errors',t.regression,'regression','err'):
+  ${scoreBreakdown(a,t)}<div class="metrics">${methodsRan?
+     metric('Initial errors',t.n-t.before,'initial')+metric(mode==='fresh'?'Replays':'Repairs',fallbackStats(a).n,'fallback')+metric('Fixed',t.fixed,'fixed','win')+metric('New errors',t.regression,'regression','err'):
      metric('Direct',count(rows,c=>c.pair[a].r.outcome==='pass'),'pass')+metric('Clarified',count(rows,c=>c.pair[a].r.outcome==='recovered'),'recovered')+
      metric('Wrong proposal',count(rows,c=>c.pair[a].r.outcome==='wrong offer'),'wrong offer','err')+metric('Incomplete',count(rows,c=>c.pair[a].r.outcome==='stuck'),'stuck','err')}</div>
   ${performanceSummary(t)}
@@ -204,7 +244,7 @@ function fallbackCard(a){
   const item=(name,filter,value,cls='')=>`<a href="${listURL(a,filter)}" class="${cls}"><span>${name}</span><b>${value}</b></a>`;
   const delta=t.fixed-t.regression;
   return `<article class="panel ${a}">
-    <div class="row">${title(a)}${pill((delta>0?'+':'')+delta+' correct overall',delta>=0?'good':'bad')}</div>
+    <div class="row">${title(a,' · flagged chats')}${pill((delta>0?'+':'')+delta+' correct overall',delta>=0?'good':'bad')}</div>
     <div class="score"><strong>${pct(t.fixed,t.caught)}</strong>
     <div>${pick(a,'fixed',t.fixed+' of '+t.caught+' failures fixed')}${pick(a,'fallback',t.n+' fallbacks →')}</div></div>
     <div class="metrics">
@@ -229,18 +269,19 @@ function fallback(){
       return entry('fallback',t.n)+entry('fixed',t.fixed+' / '+t.caught)+entry('regression',t.regression)+entry('failedFallback',t.failed);
     }).join('')}</tr>`;
   }).join('');
-  root.innerHTML=heading('DeepSeek V4 Pro with tools · '+(replay?'Replay from the first message':'One final response using the original conversation'))+
+  root.innerHTML=heading(replay?'DeepSeek starts over with each flagged script.':'DeepSeek V4 Pro uses tools for one final response to the original conversation.')+
+    replaySummary('How many original errors did the replay fix?')+
     `<section class="grid">${arms.map(fallbackCard).join('')}</section>
-    <section class="callout row"><div>${attempts} flagged conversations across ${unique} distinct scripts. ${replay?'Each script was replayed once.':'Gemma and DeepSeek both raised an alert.'}</div>
-      ${pick('','fallback','Inspect all '+unique+' scripts →','cta')}</section>
+    ${replay?'':`<section class="callout row"><div>${attempts} repairs across ${unique} distinct scripts. Each repair uses its own CCI transcript.</div>
+      ${pick('','fallback','Inspect all '+unique+' scripts →','cta')}</section>`}
     <section class="panel"><div class="row"><h2>Fallback by business</h2>${pick('','failedFallback','Inspect errors →','cta')}</div>
       <div class="scroll"><table><thead><tr><th rowspan="2">Business</th>${arms.map(a=>`<th colspan="4" class="group ${a}">${names[a]}</th>`).join('')}</tr>
         <tr>${arms.map(()=>'<th>Runs</th><th>Fixed</th><th>New errors</th><th>Errors left</th>').join('')}</tr></thead>
         <tbody>${compareByBusiness}</tbody></table></div>
-      <p class="hint">Fixed shows repairs out of the original failures sent to fallback. Errors left includes unsuccessful repairs and new errors, within those attempts only.</p>
+      <p class="hint">Fixed counts original failures corrected by DeepSeek. Errors left includes unsuccessful repairs and new errors, within those attempts only.</p>
     </section>
     <section class="panel"><div class="row"><h2>Fallback cost and time</h2>${anchor(queryURL('cost'),'Full cost breakdown →','cta')}</div>
-    <div class="scroll"><table><thead><tr><th>Model</th><th>Model calls</th><th>Tool calls</th><th>Total cost</th><th>Per fallback</th><th>Mean time</th><th>Added per script</th></tr></thead>
+    <div class="scroll"><table><thead><tr><th>Starting model</th><th>Model calls</th><th>Tool calls</th><th>Total cost</th><th>Per fallback</th><th>Mean time</th><th>Added per script</th></tr></thead>
     <tbody>${arms.map(a=>{
       const t=fallbackStats(a);
       return `<tr><td>${names[a]}</td><td>${num(t.calls)}</td><td>${num(t.tools)}</td><td>${costText(t.usd)}</td><td>${t.n?costText(t.usd/t.n):'—'}</td><td>${t.n?secs(t.seconds):'—'}</td><td>${secs(t.n*t.seconds/rows.length)}</td></tr>`;
@@ -252,7 +293,9 @@ function fallback(){
     ${funnel()}`;
 }
 function overview(){
-  root.innerHTML=heading(`${num(rows.length)} customer scripts per model · ${mode==='original'?'Original CCI results':mode==='repair'?'DeepSeek with tools handles flagged conversations':'DeepSeek with tools from the first message on flagged scripts'}`)+
+  const subtitle={original:'CCI results before verification',repair:'DeepSeek gets one final reply on flagged chats',fresh:'DeepSeek restarts flagged chats from the beginning'};
+  root.innerHTML=heading(`${num(rows.length)} scripts per model · ${subtitle[mode]}`)+
+    replaySummary('Combined accuracy · '+num(rows.length)+' scripts per starting model')+
    `<section class="grid">${arms.map(scoreCard).join('')}</section>
     <div class="row costnote"><span>Costs in Indian paise. ${benchmarkCost.caption}. ${mode==='original'?'CCI responses only.':'Includes sequential verification and any fallback.'}</span>${anchor(queryURL('cost'),'Cost & latency breakdown →','cta')}</div>
     <section class="grid breakdowns">
@@ -287,14 +330,14 @@ function businessCosts(){
   <p class="hint">P95 is the time by which 95% of conversations finished processing. Select a cost or time to inspect the most expensive or slowest conversations first.</p></section>`;
 }
 function costs(){
-  const namesForStage=['CCI', 'Gemma 4 31B', 'DeepSeek V4 Pro',stageLabel()];
+  const namesForStage=['CCI', 'Gemma review', 'DeepSeek review',stageLabel()];
   function costCard(a){
     const xs=rows.map(c=>c.pair[a]);
     const cuts=namesForStage.map((_,i)=>xs.map(x=>x.stages[i]).filter(Boolean));
     const total=totals(a),times=xs.map(x=>x.time);
     const stageCost = cut => sum(cut.map(s=>s.cost))/total.n;
     const turnTimes=xs.flatMap(x=>x.r.turns.map(t=>t.seconds));
-    return `<article class="panel"><div class="row">${title(a)}${pick(a,'','Inspect costs →','cta',{sort:'cost'})}</div>
+    return `<article class="panel"><div class="row">${stageTitle(a)}${pick(a,'','Inspect costs →','cta',{sort:'cost'})}</div>
       <div class="windows">${costPerChat(total)}${tile('Mean latency',secs(total.seconds))}</div>
       <div class="stage">${cuts.map((cut,i)=>cut.length?`<i class="s${i}" data-width="${100*sum(cut.map(s=>s.cost))/total.usd}" title="${namesForStage[i]} · ${costText(stageCost(cut))}"></i>`:'').join('')}</div>
       <div class="scroll"><table><thead><tr><th>Stage</th><th>Chats</th><th>Calls</th><th>Cost / chat</th><th>Mean time</th></tr></thead>
@@ -305,19 +348,20 @@ function costs(){
       <p class="hint">${num(turnTimes.length)} CCI responses to ${num(total.n)} scripts. ${pick(a,'','See slowest conversations →','',{sort:'time'})}</p></article>`;
   }
   root.innerHTML=heading(`Costs in Indian paise. ${benchmarkCost.caption}.`)+
+    replaySummary('Combined cost and latency · '+num(rows.length)+' scripts per starting model')+
   `<section class="grid">${arms.map(costCard).join('')}</section>
     ${businessCosts()}
     <section class="panel prose"><h2>How these figures are calculated</h2>
     <p>${mode==='original'?'Only the original CCI calls count here.':'Each estimate starts with CCI and one Gemma review per script. It adds a DeepSeek review only when Gemma flags a problem, then the selected fallback only when both models flag it.'} A call is one model request. A script can include several messages and model calls.</p>
     <p>Each stage’s cost per chat is its total charge divided by all chats, including those that skipped the stage. We round only after calculating the averages. CSV exports use paise. Raw JSON preserves the original provider charges.</p>
     <p>Times are estimates formed by adding recorded durations for the selected stages, excluding customer think time. Each stage mean covers only scripts reaching that stage. Whole-script times include every CCI response. The replay experiment also counts the entire second conversation.</p>
-    <p>For the research comparison both verifiers actually reviewed every transcript. Experimental fallback charges were ${costText(data.usage.repair.usd)} for ${data.usage.repair.n} repairs and ${costText(data.usage.fresh.usd)} for ${data.usage.fresh.n} unique replays. The same replay is attributed to each eligible model when estimating its standalone cost.</p></section>`;
+    <p>For the research comparison both verifiers actually reviewed every transcript. Experimental fallback charges were ${costText(data.usage.repair.usd)} for ${data.usage.repair.n} repairs and ${costText(data.usage.fresh.usd)} for ${data.usage.fresh.n} unique replays. The same replay is attributed to each eligible model when estimating the combined cost of each configuration.</p></section>`;
 }
 
 
 const statusNames={fallback:'Fallback used',failedFallback:'Errors after fallback',errors:'All errors',correct:'All correct',initial:'Initial errors',fixed:'Fixed',regression:'New errors',unresolved:'Still wrong after fallback',retained:'Stayed correct after fallback',flagged:'Both flagged',gemma:'Gemma flagged',caught:'True alerts',false:'False alarms',missed:'Missed by review','wrong offer':'Wrong proposal',stuck:'Incomplete',pass:'Pass without clarification',recovered:'After clarification'};
 function match(x,k){
-  const filters={fallback:x.used,failedFallback:x.used&&!x.ok,errors:!x.ok,correct:x.ok,initial:!x.before,flagged:x.flag,gemma:x.g.flag,caught:x.flag&&!x.before,false:x.flag&&x.before,missed:!x.flag&&!x.before};
+  const filters={fallback:x.used,failedFallback:x.used&&!x.ok,errors:!x.ok,correct:x.ok,initial:!x.before,flagged:x.flag,gemma:x.g?.flag,caught:x.flag&&!x.before,false:x.flag&&x.before,missed:!x.flag&&!x.before};
   return !k || (Object.hasOwn(filters,k)?filters[k]:x.next.outcome===k||x.change===k);
 }
 function controls(name,label,options,selectedValue=query.get(name)){
@@ -371,7 +415,7 @@ function turnCount(x){
   return x.used&&mode==='fresh'?count(x.next.dialogue,t=>'customer' in t):x.r.turns.length;
 }
 function turnCell(c){
-  const counts=arms.map(a=>turnCount(c.pair[a]));
+  const counts=columns().map(a=>turnCount(listResult(c,a)));
   return counts.every(n=>n===counts[0])?String(counts[0]):
     arms.map((a,i)=>`<span>${names[a]} <b>${counts[i]}</b></span>`).join('');
 }
@@ -405,43 +449,46 @@ function mixDifficulty(items,seed){
   }
   return mixed;
 }
-const costOrders=Object.fromEntries(arms.flatMap(a=>[
-  ['cost-'+a+'-desc',{arm:a,direction:-1,label:names[a]+' cost · high first'}],
-  ['cost-'+a+'-asc',{arm:a,direction:1,label:names[a]+' cost · low first'}]
+const costOrders=Object.fromEntries(Object.entries(columnNames).flatMap(([a,name])=>[
+  ['cost-'+a+'-desc',{arm:a,direction:-1,label:name+' cost · high first'}],
+  ['cost-'+a+'-asc',{arm:a,direction:1,label:name+' cost · low first'}]
 ]));
-const sortOptions={id:'Sort by ID',...Object.fromEntries(Object.entries(costOrders).map(([k,o])=>[k,o.label])),
-  time:'Longest duration',turns:'Most turns'};
+function sortOptions(){
+  const costs=Object.entries(costOrders).filter(([,o])=>columns().includes(o.arm));
+  return {id:'Sort by ID',...Object.fromEntries(costs.map(([k,o])=>[k,o.label])),time:'Longest duration',turns:'Most turns'};
+}
 function costHeader(a){
   const key=query.get('sort');
   const desc=key==='cost-'+a+'-desc',asc=key==='cost-'+a+'-asc';
   const next='cost-'+a+(desc?'-asc':'-desc');
   const order=desc?'descending':asc?'ascending':'none';
-  return `<th scope="col" aria-sort="${order}"><button type="button" data-sort="${next}" aria-label="Sort by ${names[a]} cost, ${desc?'lowest':'highest'} first">${names[a]} <span>Cost ${desc?'↓':asc?'↑':'↕'}</span></button></th>`;
+  return `<th scope="col" aria-sort="${order}"><button type="button" data-sort="${next}" aria-label="Sort by ${columnNames[a]} cost, ${desc?'lowest':'highest'} first">${columnNames[a]} <span>Cost ${desc?'↓':asc?'↑':'↕'}</span></button></th>`;
 }
 function getSubset(){
   const q=(query.get('q')||'').trim().toLowerCase();
-  const k=query.get('model'), sub=arms.includes(k)?[k]:arms;
+  const k=query.get('model'), sub=columns().includes(k)?[k]:columns();
   const status=query.get('status'), pair=query.get('pair'), sort=query.get('sort');
   const filtered=rows.filter(c=>{
+    if(replayOnly()&&!c.replay)return false;
     if(query.get('business')&&query.get('business')!==c.business)return false;
     if(query.get('shop')&&query.get('shop')!==c.shop)return false;
     if(!matchesComparison(c,pair))return false;
     if(query.get('type')&&!c.types.includes(query.get('type')))return false;
     if(query.get('tag')&&!c.tags.includes(query.get('tag')))return false;
     return sub.some(a=>{
-      const x=c.pair[a];
+      const x=listResult(c,a);
       if(!match(x,status))return false;
       if(query.get('action') && x.next.action!==query.get('action'))return false;
       if(!q)return true;
-      return [c.id,c.business,data.shops[c.shop],c.tags,c.targets,selectionSummary(c.targets,''),selectionSummary(x.next.offers,''),...x.r.turns.flatMap(t=>[t.customer,t.business,...t.products]),x.r.why,x.next.why,x.next.reply,...(x.next.dialogue||[]).flatMap(t=>[t.customer,t.business]),...x.g.issues,...x.d.issues,...(x.next.tools||[]).map(t=>t.tool)].join(' ').toLowerCase().includes(q);
+      return [c.id,c.business,data.shops[c.shop],c.tags,c.targets,selectionSummary(c.targets,''),selectionSummary(x.next.offers,''),...(x.r?.turns||[]).flatMap(t=>[t.customer,t.business,...t.products]),x.r?.why,x.next.why,x.next.reply,...(x.next.dialogue||[]).flatMap(t=>[t.customer,t.business]),...(x.g?.issues||[]),...(x.d?.issues||[]),...(x.next.tools||[]).map(t=>t.tool)].join(' ').toLowerCase().includes(q);
     });
   });
   if(!sort)return mixDifficulty(filtered,Number(query.get('mix'))||defaultSeed);
   const cost=Object.hasOwn(costOrders,sort)?costOrders[sort]:null;
   const byId=(a,b)=>a.id.localeCompare(b.id);
-  if(cost)return filtered.sort((a,b)=>cost.direction*(a.pair[cost.arm].usd-b.pair[cost.arm].usd)||byId(a,b));
+  if(cost)return filtered.sort((a,b)=>cost.direction*(listResult(a,cost.arm).usd-listResult(b,cost.arm).usd)||byId(a,b));
   if(sort==='turns'||sort==='time'){
-    const value=c=>Math.max(...sub.map(a=>sort==='turns'?turnCount(c.pair[a]):c.pair[a].time));
+    const value=c=>Math.max(...sub.map(a=>sort==='turns'?turnCount(listResult(c,a)):listResult(c,a).time));
     return filtered.sort((a,b)=>value(b)-value(a)||byId(a,b));
   }
   return filtered.sort(byId);
@@ -452,13 +499,20 @@ function caseURL(c,i){
 }
 function exportCSV(){
   const fields=['ID','Business','Shop','Conversation types','Model','Method','Turns','Customer request','Final proposal','Initial grade','Gemma alert','DeepSeek alert','Both flagged','Fallback used','Fallback model','Fallback action','Fallback calls','Fallback tool calls','Fallback paise','Fallback seconds','Change','Final grade','Reasons','Estimated paise','Estimated seconds','Opening message (prices in paise)','Details'];
-  const cells=[fields];
-  for(const c of selected)for(const a of arms){
+  const cells=[replayOnly()?['ID','Business','Shop','Model','Turns','Customer request','Final proposal','Grade','Reasons','Calls','Tools','Cost in paise','Seconds','Opening message (prices in paise)','Details']:fields];
+  if(replayOnly()){
+    for(const c of selected){
+      const r=c.replay;
+      cells.push([c.id,c.business,data.shops[c.shop],data.fallback,turnCell(c),selectionSummary(c.targets,'No transaction expected'),
+        selectionSummary(r.offers,'No proposal'),r.outcome,r.why.join(' · '),r.calls,r.tools.length,benchmarkCost.toPaise(r.cost).toFixed(6),
+        r.seconds.toFixed(3),benchmarkCost.preview(opening(c)),location.origin+location.pathname+queryURL('case/'+c.id,{scope:'replays'})]);
+    }
+  }else for(const c of selected)for(const a of arms){
     const x=c.pair[a];
     cells.push([c.id,c.business,data.shops[c.shop],c.types.map(key=>typeNames[key]).join(' / '),names[a],methods[mode],turnCount(x),selectionSummary(c.targets,'No transaction expected'),selectionSummary(x.next.offers,'No proposal'),x.r.outcome,x.g.flag,x.d.flag,x.flag,x.used,x.used?data.fallback:'',x.used?(x.next.action||mode):'',x.used?x.next.calls:0,x.used?x.next.tools.length:0,x.used?benchmarkCost.toPaise(x.next.cost).toFixed(6):0,x.used?x.next.seconds.toFixed(3):0,mode==='original'?'Baseline':changeLabels[x.change],x.next.outcome,x.next.why.join(' · '),benchmarkCost.toPaise(x.usd).toFixed(6),x.time.toFixed(3),benchmarkCost.preview(x.r.turns[0].customer),location.origin+location.pathname+queryURL('case/'+c.id)]);
   }
   const quote=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
-  save('cci-'+mode+'.csv',cells.map(r=>r.map(quote).join(',')).join('\r\n'),'text/csv;charset=utf-8');
+  save(replayOnly()?'deepseek-replays.csv':'cci-'+mode+'.csv',cells.map(r=>r.map(quote).join(',')).join('\r\n'),'text/csv;charset=utf-8');
 }
 function save(name,body,type){
   const a=document.createElement('a');
@@ -468,6 +522,7 @@ function save(name,body,type){
 function caseGrid(){
   selected=getSubset();
   const n=selected.length, index=pageIndex(), start=(index-1)*pageSize;
+  const reset=listURL('','',replayOnly()?{scope:'replays'}:{});
   const comparison=query.get('pair');
   const total=Object.hasOwn(pairFilters,comparison)?comparisonCount(comparison):0;
   const allMatches=total>n?anchor(listURL('','',{pair:comparison,sort:query.get('sort'),mix:query.get('mix')}),
@@ -477,23 +532,27 @@ function caseGrid(){
   const pagination=`<div class="pages"><span>${n?num(start+1)+'–'+num(Math.min(n,start+pageSize))+' of '+num(n):'No results'}</span>
     <div class="inline">${[[-1,'← Previous'],[1,'Next →']].map(([dir,nm])=>index+dir>=1&&index+dir<=Math.ceil(n/pageSize)?anchor(queryURL('cases',{...allParams(),page:index+dir}),nm,'btn'):`<button class="btn" disabled>${nm}</button>`).join('')}</div></div>`;
   const resultCell=(c,a)=>{
-    const x=c.pair[a], v=x.next;
-    const note=x.used?'Fallback · '+changeLabels[x.change]:!x.ok&&mode!=='original'?'Missed by review':labels[v.outcome];
+    const x=listResult(c,a), v=x.next;
+    let note=labels[v.outcome];
+    if(!replayOnly()&&mode!=='original'){
+      if(x.used)note=(mode==='fresh'?'Replay':'Repair')+' · '+changeLabels[x.change];
+      else if(!x.ok)note='Missed by review';
+    }
     const difference=differs(c.targets,v.offers)?
       `<div class="proposal">${v.offers.length?'Proposed '+esc(selectionSummary(v.offers,'')):'No proposal'}</div>`:'';
-    return `<td data-label="${names[a]}">${pill(note,x.ok?'good':'bad')}<small class="caseCost"><b>${costText(x.usd)}</b> · ${secs(x.time)}</small>${difference}</td>`;
+    return `<td data-label="${columnNames[a]}">${pill(note,x.ok?'good':'bad')}<small class="caseCost"><b>${costText(x.usd)}</b> · ${secs(x.time)}</small>${difference}</td>`;
   };
-  document.querySelector('#results').innerHTML=`<div class="row filterrow"><b aria-live="polite">${num(n)} of ${num(rows.length)} conversations</b>
-    <div class="inline">${arms.map(a=>'<span class="err">'+names[a]+' errors · '+count(selected,c=>!c.pair[a].ok)+'</span>').join('')}<button class="btn" id="export" ${n?'':'disabled'}>Export CSV</button></div></div>
+  document.querySelector('#results').innerHTML=`<div class="row filterrow"><b aria-live="polite">${num(n)} of ${num(listSize())} ${replayOnly()?'replays':'conversations'}</b>
+    <div class="inline">${columns().map(a=>'<span class="err">'+columnNames[a]+' errors · '+count(selected,c=>!listResult(c,a).ok)+'</span>').join('')}<button class="btn" id="export" ${n?'':'disabled'}>Export CSV</button></div></div>
     ${n?comparisonNote:''}
-    ${n?`<div class="scroll"><table class="cases"><thead><tr><th>ID / Shop</th><th>Opening preview</th><th>Customer request</th><th>Turns</th>${arms.map(costHeader).join('')}</tr></thead><tbody>${selected.slice(start,start+pageSize).map((c,i)=>{
+    ${n?`<div class="scroll"><table class="cases"><thead><tr><th>ID / Shop</th><th>Opening preview</th><th>Customer request</th><th>Turns</th>${columns().map(costHeader).join('')}</tr></thead><tbody>${selected.slice(start,start+pageSize).map((c,i)=>{
       const link=caseURL(c,i+start);
       return `<tr data-url="${esc(link)}"><td>${anchor(link,c.id)}<small>${esc(data.shops[c.shop])}</small></td>
-      <td>${anchor(link,benchmarkCost.preview(c.runs.jev.turns[0].customer),'snippet')}<small>${esc(c.tags.join(' · '))}</small></td>
+      <td>${anchor(link,benchmarkCost.preview(opening(c)),'snippet')}<small>${esc(c.tags.join(' · '))}</small></td>
       <td data-label="Customer request" class="requested">${selectionLines(c.targets,'No transaction expected')}</td>
       <td data-label="Turns" class="turnCount">${turnCell(c)}</td>
-      ${arms.map(a=>resultCell(c,a)).join('')}</tr>`;
-    }).join('')}</tbody></table></div>${pagination}`:`<div class="empty">No conversations match these filters. ${allMatches||anchor(listURL(),'Clear filters')}</div>`}`;
+      ${columns().map(a=>resultCell(c,a)).join('')}</tr>`;
+    }).join('')}</tbody></table></div>${pagination}`:`<div class="empty">No conversations match these filters. ${allMatches||anchor(reset,'Clear filters')}</div>`}`;
   document.querySelector('#export').onclick=exportCSV;
   const form=document.querySelector('#filters');
   for(const button of document.querySelectorAll('.cases [data-sort]')){
@@ -507,18 +566,20 @@ function caseGrid(){
 }
 function conversations(){
   const tags=[...new Set(rows.flatMap(c=>c.tags))].sort();
-  const states={...statusNames};
+  const only=replayOnly();
+  const states=only?Object.fromEntries(['correct','errors',...Object.keys(labels)].map(k=>[k,statusNames[k]])):{...statusNames};
   if(mode==='original')for(const k of fallbackOnly)delete states[k];
-  root.innerHTML=heading('Each turn starts with a customer message. Per-chat costs and preview prices are in Indian paise.')+
+  if(mode==='fresh'&&!only)Object.assign(states,{fallback:'DeepSeek replays',failedFallback:'Replay errors'});
+  root.innerHTML=heading(only?'One row per script. Cost and latency cover DeepSeek V4 Pro with tools alone.':mode==='fresh'?'Each column starts with CCI. Replay rows use DeepSeek’s answer. Costs include both stages.':'Each turn starts with a customer message. Per-chat costs and preview prices are in Indian paise.')+
    `<section class="panel"><form id="filters">
     <div class="filters"><input type="search" name="q" aria-label="Search conversations" placeholder="Search IDs, messages, tools or errors" value="${esc(query.get('q'))}">
-    ${controls('model','Either model',names)}${controls('status','All outcomes',states)}${controls('pair','All comparisons',pairFilters)}</div>
+    ${only?'<input type="hidden" name="scope" value="replays">':controls('model','Either model',names)}${controls('status','All outcomes',states)}${only?'':controls('pair','All comparisons',pairFilters)}</div>
     <div class="filters">${shopFilter()}${controls('type','All types',typeNames)}${controls('tag','All tags',Object.fromEntries(tags.map(t=>[t,t])))}
     ${mode==='repair'?controls('action','All actions',fallbackActions):''}
-    ${controls('sort','Mixed difficulty',sortOptions)}
-    <button type="button" id="shuffle" class="quiet">Shuffle again</button>${anchor(listURL(),'Reset filters','quiet')}</div>
+    ${controls('sort','Mixed difficulty',sortOptions())}
+    <button type="button" id="shuffle" class="quiet">Shuffle again</button>${anchor(listURL('','',only?{scope:'replays'}:{}),'Reset filters','quiet')}</div>
     </form><div id="results"></div></section>
-    <p class="hint">Requests show the benchmark’s final goal. Each model’s proposal is shown when it differs. Separate turn counts appear when the two conversations differ in length. ${mode==='fresh'?'For replayed chats, turns count the replay. ':''}Prices in previews are converted to paise. Open a conversation for the original wording.</p>`;
+    <p class="hint">${only?'Open a replay for the full conversation, tool calls and model responses.':`Requests show the benchmark’s final goal. Each model’s proposal is shown when it differs. Separate turn counts appear when the two conversations differ in length. ${mode==='fresh'?'For replayed chats, turns count the replay. ':''}Prices in previews are converted to paise. Open a conversation for the original wording.`}</p>`;
   const form=document.querySelector('#filters');
   form.onsubmit=e=>e.preventDefault();
   form.elements.sort.setAttribute('aria-label','Sort conversations');
@@ -574,7 +635,9 @@ function replayTurns(dialogue){
     [{...t,new:i>0&&!!all[i-1].conversation}]:[]);
 }
 function message(role,text,products=[]){
-  return `<div class="utterance"><b>${esc(role)}</b><div><span class="words">${esc(text)}</span>${products.map(p=>`<div class="productLine">${esc(p)}</div>`).join('')}</div></div>`;
+  const shown=role==='Customer'?text:replyText(text);
+  const original=shown!==text?` data-original="${esc(text)}"`:'';
+  return `<div class="utterance"><b>${esc(role)}</b><div><span class="words"${original}>${esc(shown)}</span>${products.map(p=>`<div class="productLine">${esc(p)}</div>`).join('')}</div></div>`;
 }
 function transcript(turns,speaker){
   return turns.map((t,i)=>`${t.new?'<div class="conversationBreak">New conversation</div>':''}
@@ -589,8 +652,11 @@ function conversationPanel(c,a){
   const turns=replay?replayTurns(x.next.dialogue):x.r.turns;
   const supplement=x.used&&mode==='repair'?x.next.reply:'';
   const count=turns.length+' '+(turns.length===1?'turn':'turns');
-  return `<article class="panel transcript ${a}">
-    <div class="row">${title(a)}<small>${replay?'DeepSeek replay · ':''}${count}</small></div>
+  const source=replay?'DeepSeek V4 Pro + tools':longNames[a]+' · CCI';
+  const attribution=arms.filter(k=>c.pair[k].used).map(k=>names[k]).join(' and ');
+  return `<article class="panel transcript ${replay?'deepseek':a}">
+    <div class="row"><span class="model"><i></i>${source}</span><small>${count}</small></div>
+    ${replay?`<p class="replaySource">${replayOnly()?'Independent replay':'Replaces the CCI result for '+attribution} · ${costText(x.next.cost)} · ${secs(x.next.seconds)}</p>`:''}
     ${transcript(turns,replay?'DeepSeek':'CCI')}
     ${supplement?`<div class="supplement">${message('DeepSeek',supplement)}${x.next.action==='review'?'<small class="issued">Review link issued</small>':''}</div>`:''}
   </article>`;
@@ -622,14 +688,14 @@ function detailPanel(c,a){
     return `<div class="tip bad space"><b>${where}</b><br>${esc(reasonText(why))}</div>`;
   }).join('');
   return `<article class="panel ${a}">
-    <div class="row">${title(a)}${pill(assessment,x.ok?'good':'bad')}</div>
-    <div class="sub">${used?'CCI · '+labels[r.outcome]+' &nbsp; → &nbsp; ':''}<b>${labels[v.outcome]}</b></div>
+    <div class="row">${title(a," · CCI")}${pill(assessment,x.ok?'good':'bad')}</div>
+    <div class="sub">${used?'CCI · '+labels[r.outcome]+' &nbsp; → &nbsp; '+stageLabel()+' · ':''}<b>${labels[v.outcome]}</b></div>
     ${reasons}
     <div class="space caption">${used?'Final proposal':'CCI proposal'}</div>${lists(v.offers,'No selection on offer')}
     ${used?`<details class="details"><summary>Original proposal and grade</summary>${lists(r.offers,'No selection on offer')}${r.errors.map(er=>`<p class="hint">${er.step?'Step '+er.step:'Final check'} · ${esc(reasonText(er.reason))}</p>`).join('')}</details>`:''}
     ${reviewTable(x,a)}${billing(x)}
     ${used&&mode==='repair'?`<div class="details"><div class="row"><h3>Fallback · DeepSeek V4 Pro</h3>${pill(fallbackActions[v.action]||v.action)}</div><p class="hint">${v.calls} model calls · ${v.tools.length} tool calls · ${costText(v.cost)} · ${secs(v.seconds)}</p>${v.reply?'':'<p class="hint">No additional message was sent.</p>'}${tools(v,a)}</div>`:''}
-    ${used&&mode==='fresh'?`<h3 class="space">Fallback · Fresh replay</h3><p class="hint">${v.calls} model calls · ${v.tools.length} tool calls · ${costText(v.cost)} · ${secs(v.seconds)}</p>${tools(v,a)}<details class="details"><summary>Original CCI conversation</summary>${transcript(r.turns,'CCI')}${original}</details>`:
+    ${used&&mode==='fresh'?`<h3 class="space">Fallback · DeepSeek replay</h3><p class="hint">${v.calls} model calls · ${v.tools.length} tool calls · ${costText(v.cost)} · ${secs(v.seconds)}</p>${tools(v,a)}<details class="details"><summary>Original CCI conversation</summary>${transcript(r.turns,'CCI')}${original}</details>`:
     `<h3 class="space">CCI conversation · step details</h3>${original}`}
     ${r.errors.filter(x=>!x.step).map(er=>`<div class="tip bad"><b>End of conversation</b><br>${esc(reasonText(er.reason))}</div>`).join('')}
   </article>`;
@@ -657,10 +723,25 @@ async function fetchJSON(url){
   if(!res.ok)throw Error('HTTP '+res.status);
   return res.json();
 }
+function replayDetail(c,a){
+  const v=c.replay;
+  return `<section class="panel deepseek">
+    <div class="row"><h2>DeepSeek V4 Pro + tools</h2>${pill(labels[v.outcome],yes(v)?'good':'bad')}</div>
+    ${v.why.map(why=>`<div class="tip bad">${esc(reasonText(why))}</div>`).join('')}
+    <div class="space caption">Final proposal</div>${lists(v.offers,'No selection on offer')}
+    <p class="hint">${v.calls} model calls · ${v.tools.length} tool calls · ${costText(v.cost)} · ${secs(v.seconds)}</p>
+    ${tools(v,a)}</section>`;
+}
+function comparisonDetail(c,shared){
+  const note=shared?'Both runs use the same DeepSeek replay.':'Only the flagged run uses the DeepSeek replay.';
+  const heading=mode==='fresh'&&c.replay?`<div class="combined"><h2>Impact on each CCI run</h2>
+    <p class="hint">${note} Costs below include CCI, verification and any replay.</p></div>`:'';
+  return heading+`<section class="grid compare">${arms.map(a=>detailPanel(c,a)).join('')}</section>`;
+}
 function caseDetail(){
   const id=current.slice('case/'.length);
   const c=rows.find(x=>x.id===id);
-  if(!c){
+  if(!c||(replayOnly()&&!c.replay)){
     root.innerHTML=`<p class="empty">This script was not found. ${anchor(listURL(),'Browse conversations')}</p>`;
     return;
   }
@@ -672,19 +753,37 @@ function caseDetail(){
   for(const [n,options] of c.checks.says||[])notes.push((n?'Reply '+n:'Last reply')+' should include '+options.join(' or '));
   for(const [n,options] of c.checks.never||[])notes.push((n?'Reply '+n:'Last reply')+' should omit '+options.join(' and '));
   for(const [person,text] of c.checks.facts||[])notes.push('Remember for '+person+' · '+text);
-  const nav=`<div class="pager">${anchor(back,'← Conversations')}<div class="inline">
+  const nav=`<div class="pager">${anchor(back,replayOnly()?'← Replays':'← Conversations')}<div class="inline">
     ${pos>=0?num(pos+1)+' of '+num(selected.length):'Outside current filters'}
     ${pos>0?anchor(caseURL(selected[pos-1],pos-1),'Previous','btn'):''}
     ${pos>=0&&pos+1<selected.length?anchor(caseURL(selected[pos+1],pos+1),'Next','btn'):''}</div></div>`;
   const tabs=methodTabs();
+  // When both runs triggered the same replay, show its dialogue only once.
+  const shared=mode==='fresh'&&arms.every(a=>c.pair[a].used);
+  const panels=replayOnly()?[arms.find(a=>c.pair[a].used)]:shared?arms.slice(0,1):arms;
   root.innerHTML=nav+`<div class="head"><div><div class="kicker">${esc(data.shops[c.shop])} · ${esc(c.tags.join(' · '))}</div>
     <h1>${esc(c.id)}</h1></div><div class="tabs">${tabs}</div></div>
-    <section class="grid transcripts" aria-label="Full conversation">${arms.map(a=>conversationPanel(c,a)).join('')}</section>
+    <section class="grid transcripts" aria-label="Full conversation">${panels.map(a=>conversationPanel(c,a)).join('')}</section>
     <section class="panel"><div class="row"><h2>Benchmark expectations</h2><button class="btn" id="savecase">Download case JSON</button></div>
     ${lists(c.targets,'No transaction expected') }${notes.length?`<ul class="checklist">${notes.map(n=>'<li>'+esc(n)+'</li>').join('')}</ul>`:''}
     <p class="hint">Business date · ${esc(c.today)}. Steps mark where a failed check is visible. A final check covers the whole dialogue.</p></section>
-    <section class="grid compare">${arms.map(a=>detailPanel(c,a)).join('')}</section>
+    ${replayOnly()?replayDetail(c,panels[0]):comparisonDetail(c,shared)}
     <div class="space">${nav}</div>`;
+  const shortened=root.querySelectorAll('.words[data-original]');
+  if(shortened.length){
+    const notice=document.createElement('div');
+    notice.className='notice row';
+    notice.innerHTML='<span>Personal meal list only · Repeated demo notice hidden</span><button type="button" class="quiet" aria-pressed="false">Show original wording</button>';
+    const toggle=notice.querySelector('button');
+    toggle.onclick=()=>{
+      const original=toggle.getAttribute('aria-pressed')==='false';
+      for(const el of shortened)el.textContent=original?el.dataset.original:replyText(el.dataset.original);
+      toggle.setAttribute('aria-pressed',String(original));
+      toggle.textContent=original?'Hide repeated notice':'Show original wording';
+      notice.firstChild.textContent=original?'Original transcript':'Personal meal list only · Repeated demo notice hidden';
+    };
+    root.querySelector('.transcripts').before(notice);
+  }
   let lazy;
   function trace(){
     if(!lazy)lazy=fetchJSON(c.trace).then(chunk=>chunk[c.id]).catch(error=>{lazy=null;throw error});
@@ -704,7 +803,7 @@ function caseDetail(){
     const btn=e.currentTarget;
     try{
       const log=await trace();
-      const {pair,same,types,...record}=c;
+      const {pair,same,replay,types,...record}=c;
       save('cci-'+c.id+'.json',JSON.stringify({...record,details:log},null,2),'application/json');
     }catch{btn.textContent='Retry download'}
   };
@@ -721,8 +820,9 @@ function method(){
     <p>A fallback is triggered only when both models raise an alert. They can disagree about the issue. The separate overall judgment does not determine the flag.</p></article>
     <article class="panel prose"><h2>Three views of the same benchmark</h2>
     <h3>CCI only</h3><p>Original results. All verifier results are available for inspection, but the baseline includes only CCI cost and time.</p>
-    <h3>CCI + fallback</h3><p>DeepSeek V4 Pro receives the transcript and business tools for one final response. It can keep the proposal, answer a question, withdraw it or send revised terms. There is no new customer input. The model sees neither grades nor verifier explanations.</p>
-    <h3>Fresh replay</h3><p>DeepSeek and the tools start from the first customer message. The simulated customer may respond. The ${data.usage.fresh.n} distinct flagged scripts were each replayed once. A shared script contributes to both models only when both runs triggered the fallback.</p>
+    <h3>CCI + repair</h3><p>DeepSeek V4 Pro receives the transcript and business tools for one final response. It can keep the proposal, answer a question, withdraw it or send revised terms. There is no new customer input. The model sees neither grades nor verifier explanations.</p>
+    <h3>CCI + replay</h3><p>DeepSeek V4 Pro uses the business tools from the first customer message. The simulated customer may respond. Jev and Liquid play no part in the replay. The independent score covers only the ${data.usage.fresh.n} distinct scripts selected by verification, so it does not measure performance on the full holdout.</p>
+    <p>Each combined score covers all ${num(rows.length)} scripts. It replaces every flagged result with the corresponding replay, even when that replay does worse. A script flagged in both runs uses the same replay in both scores.</p>
     <p>Unflagged results stay unchanged. DeepSeek is both a verifier and the fallback model, so its judgments can be correlated. No method selects the better of two answers after scoring.</p></article></section>
   <section class="panel prose"><h2>Conversation types</h2>
     <p>Both models are scored on the same scripts in each row. A script counts once in each applicable row. A follow-up call to change a booking, for example, counts under both follow-up calls and changes.</p>
@@ -749,10 +849,12 @@ function route(){
   }
   if(mode==='original'&&fallbackOnly.includes(query.get('status')))query.delete('status');
   if(mode!=='repair')query.delete('action');
+  if(!replayOnly())query.delete('scope');
+  else for(const param of ['model','pair'])query.delete(param);
   if(page==='cases'){
     // Existing cost links from the comparison tables select a specific model.
     if(query.get('sort')==='cost')query.set('sort','cost-'+(query.get('model')||arms[0])+'-desc');
-    if(!Object.hasOwn(sortOptions,query.get('sort')))query.delete('sort');
+    if(!Object.hasOwn(sortOptions(),query.get('sort')))query.delete('sort');
     const seed=Number(query.get('mix'));
     if(!Number.isInteger(seed)||seed<1||seed>=2147483647)query.set('mix',defaultSeed);
   }
@@ -763,7 +865,7 @@ function route(){
     a.href=queryURL(id,id==='fallback'&&mode==='original'?{mode:'repair'}:{});
     if(id===page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   }
-  rows=makeRows();document.title=pages[page]+' · CCI';
+  rows=makeRows();document.title=(replayOnly()?'DeepSeek replays':pages[page])+' · CCI';
   if(current.startsWith('case/'))caseDetail();
   else ({overview,fallback,cases:conversations,cost:costs,method})[page]();
   root.querySelectorAll('[data-width]').forEach(el=>el.style.width=Number(el.dataset.width)+'%');

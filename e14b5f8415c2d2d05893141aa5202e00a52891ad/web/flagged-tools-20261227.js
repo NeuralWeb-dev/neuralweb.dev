@@ -1,7 +1,7 @@
 'use strict';
 const byId=id=>document.getElementById(id);
 const arms={jev:'Jev',calibrated:'Calibrated Liquid'};
-const methods={repair:'Repair',fresh:'Fresh replay'};
+const methods={repair:'Repair',fresh:'DeepSeek replay'};
 const labels={fixed:'Fixed',unresolved:'Still wrong',retained:'Stayed correct',regression:'New error',all:'All flagged'};
 const shops={birds:'Allbirds',earth:'Good Happy Earth',yoga:'Yoga',spa:'Salon',mtr:'MTR'};
 let data;
@@ -16,6 +16,8 @@ function format(x){return typeof x==='string'?x:JSON.stringify(x)}
 function summary(){
   const net=Object.values(data.summary).map(a=>a.repair.after-a.repair.before);
   byId('lead').textContent='When Gemma 4 31B and DeepSeek V4 Pro both flagged a conversation, a final repair with DeepSeek and tools added '+net[0]+' correct results for Jev and '+net[1]+' for calibrated Liquid.';
+  const u=data.usage.fresh, correct=u.outcomes.pass+u.outcomes.recovered;
+  byId('standalone').textContent='DeepSeek + tools alone passed '+correct+' of '+u.n+' distinct replays ('+(100*correct/u.n).toFixed(1)+'%). The table combines these results with the CCI results retained for each starting model.';
   for(const [a,title] of Object.entries(arms)){
     for(const [m,label] of Object.entries(methods)){
       const s=data.summary[a][m], row=node(byId('summary'),'tr',undefined,m==='repair'?'winner':'');
@@ -34,7 +36,7 @@ function summary(){
 }
 function showTurn(parent,who,text){
   const turn=node(parent,'div',undefined,'turn');
-  node(turn,'b',who);node(turn,'p',text || '—');
+  node(turn,'b',who);node(turn,'p',(who==='Customer'?text:replyText(text)) || '—');
   return turn;
 }
 function column(grid,title,r){
@@ -83,7 +85,7 @@ function render(target){
     const report=node(detail,'div',undefined,'report');
     node(report,'a','Link to '+r.id).href='#'+[a,m,f,r.id].join('/');
     const grid=node(report,'div',undefined,'grid');
-    column(grid,'Original · '+arms[a],r.before);column(grid,'Final repair',r.repair);column(grid,'Fresh replay',r.fresh);
+    column(grid,'Original · '+arms[a],r.before);column(grid,'Final repair',r.repair);column(grid,'DeepSeek + tools · replay',r.fresh);
     if(target===r.id)detail.open=true;
   }
   if(!items.length)node(parent,'p','No conversations match these filters.');

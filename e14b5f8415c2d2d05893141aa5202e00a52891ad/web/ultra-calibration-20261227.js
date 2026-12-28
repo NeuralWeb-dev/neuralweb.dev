@@ -32,7 +32,7 @@ function transcript(m,key,diff){
  let costs=' · '+benchmarkCost.display(m.usd)
  return '<article><h3>'+names[key]+'</h3>'+badge(m)+'<small>'+costs+'</small>'+
    (m.reasons.length?'<p class="hint">'+esc(m.reasons.join(' / '))+'</p>':'')+
-   m.turns.map((t,i)=>'<div class="turn '+((i+1===diff&&key!=='jev')?'different':'')+'"><small>Turn '+(i+1)+(t.continued?' · new conversation':'')+(t.clarification?' · clarification':'')+(t.link?' · link issued':t.preview?' · draft':'')+' · '+t.seconds+' s</small><p><b>'+esc(t.customer)+'</b></p><p>'+esc(t.reply)+'</p>'+trace(t)+'</div>').join('')+'</article>'
+   m.turns.map((t,i)=>'<div class="turn '+((i+1===diff&&key!=='jev')?'different':'')+'"><small>Turn '+(i+1)+(t.continued?' · new conversation':'')+(t.clarification?' · clarification':'')+(t.link?' · link issued':t.preview?' · draft':'')+' · '+t.seconds+' s</small><p><b>'+esc(t.customer)+'</b></p><p>'+esc(replyText(t.reply))+'</p>'+trace(t)+'</div>').join('')+'</article>'
 }
 let all=[]
 function render(target){

@@ -55,7 +55,7 @@ function details(r,d,v){
  for(const t of r.dialogue){
   if(t.conversation){left.append(node('b','New conversation'));continue;}
   const turn=node('div',undefined,'turn');
-  for(const [role,content] of [['Customer',t.customer],['CCI',t.business]]){
+  for(const [role,content] of [['Customer',t.customer],['CCI',replyText(t.business)]]){
    const p=node('p');p.append(node('b',role+' · '),content);turn.append(p);
   }
   if(t.displayed_products)turn.append(node('small',t.displayed_products.join(' / ')));
