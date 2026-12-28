@@ -128,6 +128,16 @@ function errors(){
    ${keys.map(k=>`<tr><td><span class="legend ${color(k)}"><i class="dot"></i>${reasons[k]}</span></td>${arms.map(a=>`<td>${pick(a,k,n(a,k))}</td>`).join('')}</tr>`).join('')}</tbody></table></article>`;
 }
 const pairFilters={bothBad:'Both wrong',jevGood:'Only Jev correct',liquidGood:'Only Liquid correct',bothGood:'Both correct',disagree:'Models disagree'};
+function matchesComparison(c,key){
+  if(!key)return true;
+  return key==='disagree'?c.pair.jev.ok!==c.pair.calibrated.ok:c.same===key;
+}
+function comparisonCount(key){
+  return count(rows,c=>matchesComparison(c,key));
+}
+function comparisonLink(key){
+  return pick('','',pairFilters[key]+' · '+num(comparisonCount(key)),'',{pair:key});
+}
 function funnel(){
   const columns=[['Gemma flags','gemma',t=>t.first],['Both flagged','flagged',t=>t.flag],['True alerts','caught',t=>t.caught],['False alarms','false',t=>t.flag-t.caught],['Missed','missed',t=>t.missed],['Detection rate','caught',t=>pct(t.caught,t.n-t.before)],['Precision','flagged',t=>pct(t.caught,t.flag)]];
   return `<section class="panel"><div class="row"><h2>How well did verification work?</h2><a class="cta" href="./web/deepseek-verifiers-20261227.html">Compare verifiers →</a></div>
@@ -206,7 +216,8 @@ function overview(){
     <div class="row costnote"><span>Costs in Indian paise. ${benchmarkCost.caption}. ${mode==='original'?'CCI responses only.':'Includes sequential verification and any fallback.'}</span>${anchor(queryURL('cost'),'Cost & latency breakdown →','cta')}</div>
     <section class="grid split">${businesses()}${errors()}</section>
     <section class="panel"><div class="row"><h2>Same script, two models</h2>${anchor(listURL(),'All conversations →','cta')}</div>
-    <div class="pair">${Object.entries(pairFilters).filter(([k])=>k!=='disagree').map(([k,v])=>pick('','',v+' · '+count(rows,c=>c.same===k),'',{pair:k})).join('')}</div></section>
+    <div class="pair">${Object.keys(pairFilters).filter(k=>k!=='disagree').map(comparisonLink).join('')}</div>
+    <p class="hint">${comparisonLink('disagree')} &nbsp; Exactly one model passed the benchmark checks for these conversations.</p></section>
     ${mode==='original'?'':funnel()}
 
     <p class="hint">Automated grades cover required answers and proposals at the approval link. No bookings, purchases or payments were executed. ${anchor(queryURL('method'),'About the benchmark')} &nbsp; · &nbsp; <a href="./web/holdout-20261227-full.json.gz" download>Download full traces (.json.gz)</a></p>`;
@@ -319,6 +330,49 @@ function turnCell(c){
   return counts.every(n=>n===counts[0])?String(counts[0]):
     arms.map((a,i)=>`<span>${names[a]} <b>${counts[i]}</b></span>`).join('');
 }
+const pageSize=25;
+const newSeed=()=>1+Math.floor(Math.random()*2147483646);
+const defaultSeed=newSeed();
+// Shuffle the two groups, then give each page its share of the filtered
+// population. Round cumulative counts so leftovers reach the last page.
+// A seed in the link keeps pagination, detail navigation and CSV in sync.
+function mixDifficulty(items,seed){
+  let state=seed;
+  function shuffle(group){
+    for(let i=group.length-1;i>0;i--){
+      state=state*16807%2147483647;
+      const j=Math.floor(state/2147483647*(i+1));
+      [group[i],group[j]]=[group[j],group[i]];
+    }
+    return group;
+  }
+  const harder=[],simple=[],mixed=[];
+  for(const c of items)(c.tags.includes('harder')?harder:simple).push(c);
+  shuffle(harder);
+  shuffle(simple);
+  let used=0;
+  for(let start=0;start<items.length;start+=pageSize){
+    const end=Math.min(start+pageSize,items.length);
+    const n=Math.round(end*harder.length/items.length);
+    const batch=harder.slice(used,n).concat(simple.slice(start-used,end-n));
+    mixed.push(...shuffle(batch));
+    used=n;
+  }
+  return mixed;
+}
+const costOrders=Object.fromEntries(arms.flatMap(a=>[
+  ['cost-'+a+'-desc',{arm:a,direction:-1,label:names[a]+' cost · high first'}],
+  ['cost-'+a+'-asc',{arm:a,direction:1,label:names[a]+' cost · low first'}]
+]));
+const sortOptions={id:'Sort by ID',...Object.fromEntries(Object.entries(costOrders).map(([k,o])=>[k,o.label])),
+  time:'Longest duration',turns:'Most turns'};
+function costHeader(a){
+  const key=query.get('sort');
+  const desc=key==='cost-'+a+'-desc',asc=key==='cost-'+a+'-asc';
+  const next='cost-'+a+(desc?'-asc':'-desc');
+  const order=desc?'descending':asc?'ascending':'none';
+  return `<th scope="col" aria-sort="${order}"><button type="button" data-sort="${next}" aria-label="Sort by ${names[a]} cost, ${desc?'lowest':'highest'} first">${names[a]} <span>Cost ${desc?'↓':asc?'↑':'↕'}</span></button></th>`;
+}
 function getSubset(){
   const q=(query.get('q')||'').trim().toLowerCase();
   const k=query.get('model'), sub=arms.includes(k)?[k]:arms;
@@ -326,7 +380,7 @@ function getSubset(){
   const filtered=rows.filter(c=>{
     if(query.get('business')&&query.get('business')!==c.business)return false;
     if(query.get('shop')&&query.get('shop')!==c.shop)return false;
-    if(pair && (pair==='disagree'?c.pair.jev.ok===c.pair.calibrated.ok:c.same!==pair))return false;
+    if(!matchesComparison(c,pair))return false;
     if(query.get('tag')&&!c.tags.includes(query.get('tag')))return false;
     return sub.some(a=>{
       const x=c.pair[a];
@@ -336,13 +390,16 @@ function getSubset(){
       return [c.id,c.business,data.shops[c.shop],c.tags,c.targets,selectionSummary(c.targets,''),selectionSummary(x.next.offers,''),...x.r.turns.flatMap(t=>[t.customer,t.business,...t.products]),x.r.why,x.next.why,x.next.reply,...(x.next.dialogue||[]).flatMap(t=>[t.customer,t.business]),...x.g.issues,...x.d.issues,...(x.next.tools||[]).map(t=>t.tool)].join(' ').toLowerCase().includes(q);
     });
   });
-  if(sort){
-    const value=c=>Math.max(...sub.map(a=>sort==='turns'?turnCount(c.pair[a]):sort==='cost'?c.pair[a].usd:c.pair[a].time));
-    filtered.sort((a,b)=>value(b)-value(a)||a.id.localeCompare(b.id));
+  if(!sort)return mixDifficulty(filtered,Number(query.get('mix'))||defaultSeed);
+  const cost=Object.hasOwn(costOrders,sort)?costOrders[sort]:null;
+  const byId=(a,b)=>a.id.localeCompare(b.id);
+  if(cost)return filtered.sort((a,b)=>cost.direction*(a.pair[cost.arm].usd-b.pair[cost.arm].usd)||byId(a,b));
+  if(sort==='turns'||sort==='time'){
+    const value=c=>Math.max(...sub.map(a=>sort==='turns'?turnCount(c.pair[a]):c.pair[a].time));
+    return filtered.sort((a,b)=>value(b)-value(a)||byId(a,b));
   }
-  return filtered;
+  return filtered.sort(byId);
 }
-const pageSize=25;
 const pageIndex=()=>Math.min(Math.max(1,parseInt(query.get('page'),10)||1),Math.max(1,Math.ceil(selected.length/pageSize)));
 function caseURL(c,i){
   return queryURL('case/'+c.id,{...allParams(),page:1+Math.floor(i/pageSize)});
@@ -365,6 +422,12 @@ function save(name,body,type){
 function caseGrid(){
   selected=getSubset();
   const n=selected.length, index=pageIndex(), start=(index-1)*pageSize;
+  const comparison=query.get('pair');
+  const total=Object.hasOwn(pairFilters,comparison)?comparisonCount(comparison):0;
+  const allMatches=total>n?anchor(listURL('','',{pair:comparison,sort:query.get('sort'),mix:query.get('mix')}),
+    'Show all '+num(total)+' '+(comparison==='disagree'?'disagreements':'matches')+' →'):'';
+  const comparisonNote=comparison==='disagree'?
+    `<div class="comparisonNote">Only Jev correct · ${count(selected,c=>c.same==='jevGood')} &nbsp; · &nbsp; Only Liquid correct · ${count(selected,c=>c.same==='liquidGood')} ${allMatches}</div>`:allMatches;
   const pagination=`<div class="pages"><span>${n?num(start+1)+'–'+num(Math.min(n,start+pageSize))+' of '+num(n):'No results'}</span>
     <div class="inline">${[[-1,'← Previous'],[1,'Next →']].map(([dir,nm])=>index+dir>=1&&index+dir<=Math.ceil(n/pageSize)?anchor(queryURL('cases',{...allParams(),page:index+dir}),nm,'btn'):`<button class="btn" disabled>${nm}</button>`).join('')}</div></div>`;
   const resultCell=(c,a)=>{
@@ -376,15 +439,25 @@ function caseGrid(){
   };
   document.querySelector('#results').innerHTML=`<div class="row filterrow"><b aria-live="polite">${num(n)} of ${num(rows.length)} conversations</b>
     <div class="inline">${arms.map(a=>'<span class="err">'+names[a]+' errors · '+count(selected,c=>!c.pair[a].ok)+'</span>').join('')}<button class="btn" id="export" ${n?'':'disabled'}>Export CSV</button></div></div>
-    ${n?`<div class="scroll"><table class="cases"><thead><tr><th>ID / Shop</th><th>Opening preview</th><th>Customer request</th><th>Turns</th><th>Jev</th><th>Liquid</th></tr></thead><tbody>${selected.slice(start,start+pageSize).map((c,i)=>{
+    ${n?comparisonNote:''}
+    ${n?`<div class="scroll"><table class="cases"><thead><tr><th>ID / Shop</th><th>Opening preview</th><th>Customer request</th><th>Turns</th>${arms.map(costHeader).join('')}</tr></thead><tbody>${selected.slice(start,start+pageSize).map((c,i)=>{
       const link=caseURL(c,i+start);
       return `<tr data-url="${esc(link)}"><td>${anchor(link,c.id)}<small>${esc(data.shops[c.shop])}</small></td>
       <td>${anchor(link,benchmarkCost.preview(c.runs.jev.turns[0].customer),'snippet')}<small>${esc(c.tags.join(' · '))}</small></td>
       <td data-label="Customer request" class="requested">${selectionLines(c.targets,'No transaction expected')}</td>
       <td data-label="Turns" class="turnCount">${turnCell(c)}</td>
       ${arms.map(a=>resultCell(c,a)).join('')}</tr>`;
-    }).join('')}</tbody></table></div>${pagination}`:`<div class="empty">No conversations match these filters. ${anchor(listURL(),'Clear filters')}</div>`}`;
+    }).join('')}</tbody></table></div>${pagination}`:`<div class="empty">No conversations match these filters. ${allMatches||anchor(listURL(),'Clear filters')}</div>`}`;
   document.querySelector('#export').onclick=exportCSV;
+  const form=document.querySelector('#filters');
+  for(const button of document.querySelectorAll('.cases [data-sort]')){
+    button.onclick=()=>{
+      form.elements.sort.value=button.dataset.sort;
+      form.elements.sort.dispatchEvent(new Event('change',{bubbles:true}));
+      document.querySelector('.cases [aria-sort]:not([aria-sort="none"]) button').focus({preventScroll:true});
+    };
+  }
+  document.querySelector('#shuffle').hidden=Boolean(form.elements.sort.value)||n<2;
 }
 function conversations(){
   const tags=[...new Set(rows.flatMap(c=>c.tags))].sort();
@@ -396,13 +469,23 @@ function conversations(){
     ${controls('model','Either model',names)}${controls('status','All outcomes',states)}${controls('pair','All comparisons',pairFilters)}</div>
     <div class="filters">${shopFilter()}${controls('tag','All tags',Object.fromEntries(tags.map(t=>[t,t])))}
     ${mode==='repair'?controls('action','All actions',fallbackActions):''}
-    ${controls('sort','Sort by ID',{cost:'Highest cost',time:'Longest duration',turns:'Most turns'})}${anchor(listURL(),'Reset filters','quiet')}</div>
+    ${controls('sort','Mixed difficulty',sortOptions)}
+    <button type="button" id="shuffle" class="quiet">Shuffle again</button>${anchor(listURL(),'Reset filters','quiet')}</div>
     </form><div id="results"></div></section>
     <p class="hint">Requests show the benchmark’s final goal. Each model’s proposal is shown when it differs. Separate turn counts appear when the two conversations differ in length. ${mode==='fresh'?'For replayed chats, turns count the replay. ':''}Prices in previews are converted to paise. Open a conversation for the original wording.</p>`;
   const form=document.querySelector('#filters');
   form.onsubmit=e=>e.preventDefault();
-  form.oninput=()=>{
+  form.elements.sort.setAttribute('aria-label','Sort conversations');
+  // Native dropdowns commit a change, while text search updates on each input.
+  form.onchange=e=>{if(e.target.tagName==='SELECT')applyFilters()};
+  form.oninput=e=>{if(e.target.type==='search')applyFilters()};
+  document.querySelector('#shuffle').onclick=()=>{
+    query.set('mix',newSeed());
+    applyFilters();
+  };
+  function applyFilters(){
     const filters=Object.fromEntries(new FormData(form));
+    filters.mix=query.get('mix')||defaultSeed;
     if(filters.shop.startsWith('business/')){
       filters.business=filters.shop.slice('business/'.length);
       delete filters.shop;
@@ -411,7 +494,7 @@ function conversations(){
     query=new URLSearchParams(location.hash.split('?')[1]);
     document.querySelector('.tabs').innerHTML=methodTabs();
     caseGrid();
-  };
+  }
   caseGrid();
 }
 function reasonText(why){
@@ -586,6 +669,13 @@ function route(){
   }
   if(mode==='original'&&fallbackOnly.includes(query.get('status')))query.delete('status');
   if(mode!=='repair')query.delete('action');
+  if(page==='cases'){
+    // Existing cost links from the comparison tables select a specific model.
+    if(query.get('sort')==='cost')query.set('sort','cost-'+(query.get('model')||arms[0])+'-desc');
+    if(!Object.hasOwn(sortOptions,query.get('sort')))query.delete('sort');
+    const seed=Number(query.get('mix'));
+    if(!Number.isInteger(seed)||seed<1||seed>=2147483647)query.set('mix',defaultSeed);
+  }
   if(current!=='overview'&&queryURL(current,allParams())!==location.hash)
     history.replaceState(null,'',queryURL(current,allParams()));
   for(const a of document.querySelectorAll('nav a')){
