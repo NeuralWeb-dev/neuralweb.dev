@@ -78,10 +78,10 @@ function totals(a,subset=rows){
     first:count(rr,x=>x.g.flag),usd:sum(rr.map(x=>x.usd)),seconds:mean(rr.map(x=>x.time)),
     p95:stat(rr.map(x=>x.time),.95),...changes};
 }
+const costPerChat = t => tile('Cost per chat',costText(t.usd/t.n));
 function performanceSummary(t){
   return `<a class="performance" href="${queryURL('cost')}" aria-label="See the cost and latency breakdown">
-    ${tile('Cost per 1,000',costText(t.usd*1000/t.n))}
-    ${tile('Cost per chat',costText(t.usd/t.n))}
+    ${costPerChat(t)}
     ${tile('Mean latency',secs(t.seconds))}
     ${tile('P95 latency',secs(t.p95))}
   </a>`;
@@ -236,12 +236,13 @@ function costs(){
     const xs=rows.map(c=>c.pair[a]);
     const cuts=namesForStage.map((_,i)=>xs.map(x=>x.stages[i]).filter(Boolean));
     const total=totals(a),times=xs.map(x=>x.time);
+    const stageCost = cut => sum(cut.map(s=>s.cost))/total.n;
     const turnTimes=xs.flatMap(x=>x.r.turns.map(t=>t.seconds));
     return `<article class="panel"><div class="row">${title(a)}${pick(a,'','Inspect costs →','cta',{sort:'cost'})}</div>
-      <div class="windows">${tile('Per 1,000',costText(total.usd))}${tile('Per script',costText(total.usd/total.n))}${tile('Mean latency',secs(total.seconds))}</div>
-      <div class="stage">${cuts.map((cut,i)=>cut.length?`<i class="s${i}" data-width="${100*sum(cut.map(s=>s.cost))/total.usd}" title="${namesForStage[i]} · ${costText(sum(cut.map(s=>s.cost)))}"></i>`:'').join('')}</div>
-      <div class="scroll"><table><thead><tr><th>Stage</th><th>Scripts</th><th>Calls</th><th>Cost</th><th>Mean</th></tr></thead>
-      <tbody>${cuts.map((cut,i)=>cut.length?`<tr><td><span class="legend s${i}"><i class="dot"></i>${namesForStage[i]}</span></td><td>${num(cut.length)}</td><td>${num(sum(cut.map(s=>s.calls??1)))}</td><td>${costText(sum(cut.map(s=>s.cost)))}</td><td>${secs(mean(cut.map(s=>s.seconds)))}</td></tr>`:'').join('')}</tbody></table></div>
+      <div class="windows">${costPerChat(total)}${tile('Mean latency',secs(total.seconds))}</div>
+      <div class="stage">${cuts.map((cut,i)=>cut.length?`<i class="s${i}" data-width="${100*sum(cut.map(s=>s.cost))/total.usd}" title="${namesForStage[i]} · ${costText(stageCost(cut))}"></i>`:'').join('')}</div>
+      <div class="scroll"><table><thead><tr><th>Stage</th><th>Chats</th><th>Calls</th><th>Cost / chat</th><th>Mean time</th></tr></thead>
+      <tbody>${cuts.map((cut,i)=>cut.length?`<tr><td><span class="legend s${i}"><i class="dot"></i>${namesForStage[i]}</span></td><td>${num(cut.length)}</td><td>${num(sum(cut.map(s=>s.calls??1)))}</td><td>${costText(stageCost(cut))}</td><td>${secs(mean(cut.map(s=>s.seconds)))}</td></tr>`:'').join('')}</tbody></table></div>
       <h3 class="space">Response time</h3>
       <div class="scroll"><table><thead><tr><th>Unit</th><th>Mean</th><th>Median</th><th>95th pct.</th></tr></thead>
       <tbody>${[['CCI message',turnTimes],['Whole script',times],['Fallback only',cuts[3].map(x=>x.seconds)]].filter(([,t])=>t.length).map(([k,t])=>`<tr><td>${k}</td><td>${secs(mean(t))}</td><td>${secs(stat(t,.5))}</td><td>${secs(stat(t,.95))}</td></tr>`).join('')}</tbody></table></div>
@@ -252,7 +253,7 @@ function costs(){
     ${businessCosts()}
     <section class="panel prose"><h2>How these figures are calculated</h2>
     <p>${mode==='original'?'Only the original CCI calls count here.':'Each estimate starts with CCI and one Gemma review per script. It adds a DeepSeek review only when Gemma flags a problem, then the selected fallback only when both models flag it.'} A call is one model request. A script can include several messages and model calls.</p>
-    <p>Costs are converted after summing the provider charges. CSV exports include both paise and USD. The original JSON logs retain USD. One rupee equals 100 paise.</p>
+    <p>Each stage’s cost per chat is its total charge divided by all chats, including those that skipped the stage. We round only after calculating the averages. CSV exports include both paise and USD. The original JSON logs retain USD. One rupee equals 100 paise.</p>
     <p>Times are estimates formed by adding recorded durations for the selected stages, excluding customer think time. Each stage mean covers only scripts reaching that stage. Whole-script times include every CCI response. The replay experiment also counts the entire second conversation.</p>
     <p>For the research comparison both verifiers actually reviewed every transcript. Experimental fallback charges were ${costText(data.usage.repair.usd)} for ${data.usage.repair.n} repairs and ${costText(data.usage.fresh.usd)} for ${data.usage.fresh.n} unique replays. The same replay is attributed to each eligible model when estimating its standalone cost.</p></section>`;
 }
