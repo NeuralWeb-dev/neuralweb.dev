@@ -17,24 +17,12 @@ h1{font-size:clamp(38px,6vw,60px);letter-spacing:-.035em;margin:12px 0}
 h2{font-size:30px}
 .kicker{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--green);font-weight:600;margin-top:36px}
 p{max-width:82ch;margin:10px 0 20px}
-small,#info,.pager,.meta{color:var(--dim);font-size:13px}
-button,input,select{background:transparent;border:1px solid var(--line);border-radius:7px;color:inherit;padding:9px 13px;font:500 14px Inter,system-ui}
-button,select,summary{cursor:pointer}
-button:hover,select:hover{border-color:var(--green)}
-button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
+small,.pager,.meta{color:var(--dim);font-size:13px}
+button,input{background:transparent;border:1px solid var(--line);border-radius:7px;color:inherit;padding:9px 13px;font:500 14px Inter,system-ui}
+button,summary{cursor:pointer}
+button:hover{border-color:var(--green)}
 button:disabled{opacity:.4;cursor:default}
-#runs,.tools{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 14px}
-#views{margin:0 0 14px}#summary{background:var(--panel);padding:22px;border-radius:12px}
-.scores{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:18px 0}
-.track{height:8px;background:#dcd9cf;border-radius:6px;overflow:hidden;margin-top:8px}
-.track div{height:100%;background:var(--green)}
-.scores section:first-child .track div{background:#627990}
-#buckets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
-#buckets button{text-align:left;padding:15px;background:var(--bg);font-size:13px}
-#buckets button[aria-pressed=true]{background:var(--soft);color:var(--green)}
-#buckets strong{display:block;margin-bottom:4px}
-#comparison{border-top:1px solid var(--line);padding-top:12px;font-size:14px}
-#comparison:empty{display:none}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 14px}
 #questions{margin-top:34px}
 input{flex:1;min-width:180px}
 .pager{padding:12px 0}
@@ -43,10 +31,9 @@ summary{font-weight:500}
 summary::marker{color:var(--green)}
 .meta{display:block;margin:6px 0 0 18px;font-weight:400}
 .answers{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0}
-.answers div{background:var(--panel);border-radius:8px;padding:14px}
+.answers>div{background:var(--panel);border-radius:8px;padding:14px}
 b{font-weight:600}
-#method{margin-top:26px}
-@media(max-width:660px){#buckets{grid-template-columns:1fr 1fr}.scores{gap:12px}.scores strong{font-size:30px}.scores small{display:block}#summary{padding:15px}.answers{grid-template-columns:1fr}.tools input{flex-basis:100%}button{padding:9px}nav{font-size:12px}}
+@media(max-width:660px){.answers{grid-template-columns:1fr}.tools input{flex-basis:100%}button{padding:9px}nav{font-size:12px}}
 #overview{margin:26px 0 32px;background:var(--panel);border-radius:12px;padding:20px}
 #overview h2{font-size:26px}
 #overview button{font-size:13px;padding:7px 11px}
@@ -77,26 +64,16 @@ b{font-weight:600}
 <p>Accuracy counts fully correct answers. Each column uses measured trials, including misses and timeouts. We reviewed answers the automatic grader could not parse against the original answer keys. Every comparison uses the same 2,000 questions.</p>
 <p>Latency includes tool calls. The Exa column combines Qwen4 trials on Nebius and OpenRouter. OpenRouter reports a total that includes search. We allocate <a href="https://openrouter.ai/tool/web-search/">$0.007 per Exa search</a> to search, including cache hits for comparison. For OpenRouter we subtract this amount from the reported total to calculate inference. <a href="https://docs.parallel.ai/search/modes">Parallel search rates</a> are $0.001 for Fast and $0.005 for Advanced. Nebius trials estimate GPU cost from mean trial time at $2 per GPU-hour shared by 32 trials, plus recorded ARD fees where applicable. Provider differences can affect latency and cost. Totals use unrounded amounts and exclude setup, idle time, separate retry trials and storage.</p>
 <p>ARD uses the original catalog. The HTTP runs let the model recover from blocked publisher requests. The original ARD run stopped on some HTTP errors. We reran only the 58 interrupted ARD trials with Python, returning HTTP and DNS errors to the model so it could keep trying. Each score uses the completed attempt.</p>
-</details></section>
-<p id="intro" role="status">Loading comparisons…</p>
-<div id="app" hidden>
-<div id="runs" role="group" aria-label="Compare methods"></div>
-<section id="summary">
-<div class="row"><h2 id="model"></h2><span id="info"></span></div>
-<div class="scores" id="scores"></div>
-<div id="comparison"></div>
-<div id="buckets" role="group" aria-label="Filter questions by outcome"></div>
-
-</section>
-<p class="meta">This challenge set is selected using Qwen4 outcomes with a target of 63% ARD accuracy or less. Its scores describe this set only and cannot estimate general accuracy.</p>
-<details id="method"><summary>How to read the scores</summary>
+<p>We selected these questions using Qwen4 outcomes. The scores describe this challenge set and cannot estimate general accuracy.</p>
 <p>From 3,063 questions we removed 1,063 that both methods answered correctly, prioritizing frequent wording patterns and short runs. We kept the 1,745 fully scored pairs and set aside 255 interruptions or unresolved grades. Each replacement is a new question where at least one method missed and both trials received a grade. We prioritized patterns with ARD misses and limited new ARD-only wins to 76, which kept the original ARD score without Python at or below 63%. Questions missed by both methods count toward the set.</p>
-<p>Scores count fully correct answers out of 2,000. Partial answers, incorrect answers and missing answers count as misses. We show a comparison only when both methods have a grade for every question.</p>
+<p>Scores count fully correct answers out of 2,000. Partial answers, incorrect answers and missing answers count as misses. Every method shown has a grade for all 2,000 questions.</p>
 <p>Qwen4 used a shared cached HTTP proxy with up to 80 steps and 20 minutes per trial. The ARD run with Python reuses 661 graded trials from an earlier run with shorter document excerpts.</p>
-</details>
+</details></section>
+<p id="intro" role="status">Loading questions…</p>
+<div id="app" hidden>
 <div class="row" id="questions"><h2>Questions and answers</h2><span><a href="questions.json" download>Questions (JSON)</a> · <a href="results.json" download>Catalog results</a> · <a href="http.json" download>HTTP and search results</a> · <a href="both-correct.json" download>Original Files and ARD successes</a></span></div>
-<div class="tools"><input type="search" id="search" aria-label="Search questions" placeholder="Search by question, number or publisher"><select id="filter" aria-label="Outcome"></select></div>
-<small>Expand a question to compare the saved answer excerpts with the reference. Answers may be truncated.</small>
+<div class="tools"><input type="search" id="search" aria-label="Search questions" placeholder="Search by question, number or publisher"></div>
+<small>Expand a question to see all six answers and the reference. Answers may be truncated.</small>
 <div class="pager"><span id="count" aria-live="polite"></span><div><button id="prev">Previous</button> <button id="next">Next</button></div></div>
 <div id="list"></div>
 </div>
@@ -104,98 +81,66 @@ b{font-weight:600}
 <script>
 const el=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US')
 const total=2000
-const views=new Map()
-const grade={pending:'Pending',full:'Correct',wrong:'Wrong',none:'No answer',partial:'Partial',partly:'Partial',ungraded:'Ungraded'}
-let labels,names,page=0,visibleRows
+const methods=[
+ ['plain','HTTP (no Python)','http',0],['python','HTTP','http',1],
+ ['web','Exa','http-web',1],['parallel','Parallel Fast','http-parallel',1],
+ ['advanced','Parallel Advanced','http-advanced',1],['ardPython','ARD','python',1]
+]
+const grade={full:'Correct',wrong:'Wrong',none:'No answer',partial:'Partial',partly:'Partial'}
+let page=0,visibleRows
 const size=25
-// Keep each question in the same relative position across tabs until reload.
-const questionRanks=new Map()
-function displayOrder(rows){
- for(const row of rows){
-  const id=String(row.id)
-  if(!questionRanks.has(id))questionRanks.set(id,Math.random())
+function questionRows(catalog,snapshot){
+ const rows=new Map()
+ for(const [key,name,source,index] of methods){
+  const saved=(source==='python'?catalog:snapshot)[source].rows
+  const scores=snapshot.scorecard.all[key]
+  if(saved.length!==total || scores.n!==total || scores.interrupted)throw Error('Incomplete results')
+  let hits=0
+  for(const r of saved){
+   const id=String(r.id),result=r.grades[index]
+   if(!rows.has(id))rows.set(id,{id,question:r.question,source:r.source,reference:r.reference,answers:new Map()})
+   const row=rows.get(id)
+   if(row.question!==r.question || row.answers.has(key) || !Object.hasOwn(grade,result))throw Error('Inconsistent results')
+   row.answers.set(key,{name,grade:grade[result],answer:r.answers[index]})
+   if(result==='full')hits++
+  }
+  if(rows.size!==total || hits!==scores.correct)throw Error('Score mismatch')
  }
- return rows.slice().sort((a,b)=>questionRanks.get(String(a.id))-questionRanks.get(String(b.id)))
+ const list=Array.from(rows.values())
+ for(let i=list.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1))
+  ;[list[i],list[j]]=[list[j],list[i]]
+ }
+ return list
 }
 function add(parent,tag,text,cls){
  const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e
 }
-function comparison(key,title,methods,left,right){
- const index=new Map(right.map(r=>[String(r.id),r]))
- const rows=[]
- if(left.length!==total || index.size!==total || right.length!==total || new Set(left.map(r=>String(r.id))).size!==total)return
- for(const l of left){
-  const r=index.get(String(l.id))
-  if(!r || r.question!==l.question)return
-  const grades=[l.grades[0],r.grades[1]]
-  if(!grades.every(g=>['full','wrong','partial','partly','none'].includes(g)))return
-  const [x,y]=grades.map(g=>g==='full')
-  rows.push({...l,grades,answers:[l.answers[0],r.answers[1]],outcome:x?(y?'both':'left'):(y?'right':'neither')})
- }
- views.set(key,{title,methods,rows})
- const button=add(el('runs'),'button',title)
- button.dataset.run=key
- button.onclick=()=>location.hash=key
-}
-function render(){
- const run=views.has(location.hash.slice(1))?location.hash.slice(1):views.keys().next().value
- const {title,methods,rows}=views.get(run)
- names=methods
- const [a,b]=names
- labels={both:'Correct with '+a+' and '+b,left:a+' correct, '+b+' missed',right:b+' correct, '+a+' missed',neither:'Missed by '+a+' and '+b}
- const counts=Object.fromEntries(Object.keys(labels).map(k=>[k,rows.filter(r=>r.outcome===k).length]))
- document.querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.run===run))
- el('model').textContent=title
- el('info').textContent=fmt(total)+' / '+fmt(total)+' scored'
- el('scores').replaceChildren()
- names.forEach((name,i)=>{
-  const hits=rows.filter(r=>r.grades[i]==='full').length
-  const pct=(Math.round(1000*hits/total)/10).toFixed(1)+'%'
-  const box=add(el('scores'),'section','')
-  add(box,'b',name);add(box,'div','')
-  add(box,'strong',pct)
-  add(box,'small','  '+fmt(hits)+' of '+fmt(total)+' correct')
-  add(add(box,'div','','track'),'div','').style.width=pct
- })
- el('comparison').textContent=run==='qwen'?'The original comparison used Files and ARD without Python.':run==='http'?'Only the second method has Python access.':'Both methods have HTTP access and sandboxed Python.'
- el('buckets').replaceChildren()
- el('filter').replaceChildren(new Option('All questions',''))
- for(const [k,label] of Object.entries(labels)){
-  el('filter').add(new Option(label+' ('+fmt(counts[k])+')',k))
-  const b=add(el('buckets'),'button','')
-  add(b,'strong',fmt(counts[k]));b.append(label);b.dataset.key=k
-  b.onclick=()=>{el('filter').value=el('filter').value===k?'':k;show(0)}
- }
- visibleRows=displayOrder(rows)
- el('search').value='';show(0)
-}
 function show(p){
  page=p
- const query=el('search').value.toLowerCase().trim(), f=el('filter').value
- document.querySelectorAll('[data-key]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.key===f))
- const rows=visibleRows.filter(r=>(!f||r.outcome===f)&&('q'+r.id+' '+r.question+' '+r.source).toLowerCase().includes(query))
+ const query=el('search').value.toLowerCase().trim()
+ const rows=visibleRows.filter(r=>('q'+r.id+' '+r.question+' '+r.source).toLowerCase().includes(query))
  const start=p*size,end=Math.min(rows.length,start+size)
  el('count').textContent=rows.length?fmt(start+1)+'–'+fmt(end)+' of '+fmt(rows.length):'No matching questions'
  el('prev').disabled=!p;el('next').disabled=end>=rows.length
  el('list').replaceChildren()
  for(const r of rows.slice(start,end)){
   const item=add(el('list'),'details',''), heading=add(item,'summary',r.question)
-  add(heading,'span',['Q'+r.id,labels[r.outcome],r.source].filter(Boolean).join(' · '),'meta')
+  add(heading,'span',['Q'+r.id,r.source].filter(Boolean).join(' · '),'meta')
   const answers=add(item,'div','','answers')
-  names.forEach((name,i)=>{
+  for(const result of r.answers.values()){
    const a=add(answers,'div','')
-   add(a,'b',name+' · '+(grade[r.grades[i]]||r.grades[i])+(r.origin?' · '+r.origin[i]:''))
-   add(a,'div',r.grades[i]==='pending'?'Awaiting trial result':r.answers[i]||'No saved answer')
-  })
+   add(a,'b',result.name+' · '+result.grade)
+   add(a,'div',result.answer||'No saved answer')
+  }
   if(r.reference){add(item,'b','Reference  ');item.append(r.reference)}
  }
 }
 function overview(snapshot){
  const group=snapshot.scorecard.all
- if(!['plain','python','web','parallel','advanced','ardPython'].every(k=>group[k]?.n===total && !group[k].interrupted))return
  const rows=['accuracyRow','latencyRow','gpuRow','searchRow','costRow'].map(el)
  rows.forEach(row=>row.replaceChildren(row.firstElementChild))
- for(const key of ['plain','python','web','parallel','advanced','ardPython']){
+ for(const [key] of methods){
   const r=group[key]||{n:0},n=r.n
   const accuracy=add(rows[0],'td',n?(Math.round(1000*r.correct/n)/10).toFixed(1)+'%':'—')
   add(accuracy,'small',n?fmt(r.correct)+' correct':['web','parallel','advanced'].includes(key)&&!snapshot.scorecard.all[key]?.n?(snapshot['http-'+key]?.phase||'Queued'):'No scores')
@@ -214,23 +159,13 @@ function overview(snapshot){
 }
 async function init(){
  const [catalog,snapshot]=await Promise.all(['results.json','http.json'].map(async file=>(await fetch(file,{cache:'no-cache'})).json()))
+ visibleRows=questionRows(catalog,snapshot)
  overview(snapshot)
- const http=snapshot.http.rows
- const baseline=http.map(r=>({...r,grades:[r.grades[1]],answers:[r.answers[1]]}))
- comparison('python','HTTP vs ARD',['HTTP','ARD'],baseline,catalog.python.rows)
- for(const key of ['http-web','http-parallel','http-advanced']){
-  const {methods,rows}=snapshot[key]
-  comparison(key,methods.join(' vs '),methods,rows,rows)
- }
- comparison('http','HTTP without vs with Python',['HTTP (no Python)','HTTP'],http,http)
- comparison('qwen','Files vs ARD without Python',['Files','ARD'],catalog.qwen.rows,catalog.qwen.rows)
- if(!views.size)throw Error('No complete comparison')
- el('intro').textContent='Compare answers across the same 2,000 questions.'
  el('app').hidden=false
- window.onhashchange=render
- el('filter').onchange=el('search').oninput=()=>show(0)
+ el('intro').hidden=true
+ el('search').oninput=()=>show(0)
  el('prev').onclick=()=>show(page-1);el('next').onclick=()=>show(page+1)
- render()
+ show(0)
 }
 init().catch(()=>el('intro').textContent='Results unavailable. Please refresh the page.')
 </script>
