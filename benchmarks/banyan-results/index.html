@@ -67,40 +67,34 @@ b{font-weight:600}
 <div class="kicker">Banyan &nbsp; / &nbsp; Question answering</div>
 <h1>Finding the right data</h1>
 <section id="overview" hidden aria-label="Qwen4 results by method">
-<div class="row"><h2>Qwen4 comparison</h2><div role="group" aria-label="Questions included"><button id="allScores">All trials</button> <button id="sharedScores">Matched questions</button></div></div>
+<h2>Qwen4 comparison</h2>
 <small>All methods have HTTP access. Python is enabled for ARD and every other method except the first HTTP baseline.</small>
 <div class="scroll" tabindex="0" role="region" aria-label="Six methods compared">
 <table><thead><tr><th scope="col">Method</th><th scope="col">HTTP<br>(no Python)</th><th scope="col">HTTP</th><th scope="col">Exa</th><th scope="col">Parallel Fast</th><th scope="col">Parallel Advanced</th><th scope="col">ARD</th></tr></thead>
 <tbody><tr id="accuracyRow"><th scope="row">Accuracy</th></tr><tr id="latencyRow"><th scope="row">Median latency</th></tr><tr id="gpuRow"><th scope="row">Inference per question</th></tr><tr id="searchRow"><th scope="row">Search per question</th></tr><tr id="costRow"><th scope="row">Est. total per question</th></tr></tbody></table></div>
 <small id="scopeNote" aria-live="polite"></small>
 <details><summary>How these numbers are calculated</summary>
-<p>Accuracy counts fully correct answers. Each column uses measured trials, including misses and timeouts. We reviewed answers the automatic grader could not parse against the original answer keys. The full view counts interruptions without an answer as misses. The matched view excludes those questions from every column. The detailed comparisons below can use different subsets or carry over earlier successes.</p>
+<p>Accuracy counts fully correct answers. Each column uses measured trials, including misses and timeouts. We reviewed answers the automatic grader could not parse against the original answer keys. Every comparison uses the same 2,000 questions.</p>
 <p>Latency includes tool calls. The Exa column combines Qwen4 trials on Nebius and OpenRouter. OpenRouter reports a total that includes search. We allocate <a href="https://openrouter.ai/tool/web-search/">$0.007 per Exa search</a> to search, including cache hits for comparison. For OpenRouter we subtract this amount from the reported total to calculate inference. <a href="https://docs.parallel.ai/search/modes">Parallel search rates</a> are $0.001 for Fast and $0.005 for Advanced. Nebius trials estimate GPU cost from mean trial time at $2 per GPU-hour shared by 32 trials, plus recorded ARD fees where applicable. Provider differences can affect latency and cost. Totals use unrounded amounts and exclude setup, idle time, separate retry trials and storage.</p>
 <p>ARD uses the original catalog. The HTTP runs let the model recover from blocked publisher requests. The original ARD run stopped on some HTTP errors. We reran only the 58 interrupted ARD trials with Python, returning HTTP and DNS errors to the model so it could keep trying. Each score uses the completed attempt.</p>
 </details></section>
-<p id="intro">How often does a model answer a question correctly when it searches catalog files directly (Files) or uses Banyan’s ranked search (ARD)? Each question gets one trial with each method.</p>
-<small id="date">Loading results…</small>
+<p id="intro" role="status">Loading comparisons…</p>
 <div id="app" hidden>
-<p id="progress" role="status"></p>
-<div id="runs" role="group" aria-label="Experiment">
-<button data-run="python">Qwen4 + Python</button><button data-run="qwen">Qwen4 without Python</button><button hidden id="catalogs" data-run="catalogs">Catalog comparison</button><button hidden id="inkling" data-run="inkling">Inkling · Original ARD</button><button hidden data-run="http">Qwen4 · HTTP only</button><button hidden data-run="http-web">Qwen4 · Exa</button><button hidden data-run="http-parallel">Qwen4 · Parallel Fast</button><button hidden data-run="http-advanced">Qwen4 · Parallel Advanced</button><button data-run="lfm">LFM3 · Stopped</button>
-</div>
-<div id="views" hidden><button id="combined">Keep baseline successes</button> <button id="measured">Python trials only</button></div>
+<div id="runs" role="group" aria-label="Compare methods"></div>
 <section id="summary">
 <div class="row"><h2 id="model"></h2><span id="info"></span></div>
 <div class="scores" id="scores"></div>
 <div id="comparison"></div>
 <div id="buckets" role="group" aria-label="Filter questions by outcome"></div>
-<small id="excluded"></small>
+
 </section>
 <p class="meta">This challenge set is selected using Qwen4 outcomes with a target of 63% ARD accuracy or less. Its scores describe this set only and cannot estimate general accuracy.</p>
 <details id="method"><summary>How to read the scores</summary>
-<p>From 3,063 questions we removed 1,063 that both methods answered correctly, prioritizing frequent wording patterns and short runs. We kept the 1,745 fully scored pairs and set aside 255 interruptions or unresolved grades. Each replacement is a new question where at least one method missed and both trials received a grade. We prioritized patterns with ARD misses and limited new ARD-only wins to 76, which keeps the final ARD score at or below 63%. Questions missed by both methods count toward the set.</p>
-<p>Accuracy counts fully correct answers among questions with a score for both methods. Partial answers, incorrect answers and missing answers count as misses. Interrupted pairs, pending trials and pairs awaiting review are excluded. The saved grading checks determine the scores. A miss can occur during search, data access, calculation or interpretation.</p>
-<p>Qwen4 used a shared cached HTTP proxy with up to 80 steps and 20 minutes per trial. The Python comparison reuses 661 fully graded pairs from an earlier run on misses. The remaining 1,339 questions use fresh trials for both methods. The model can choose whether to use sandboxed Python. Earlier trials limited notes to 1,500 characters per document. New Python trials keep the 18,000-character limit per search and remove the per-document limit. Run-to-run variation can also change answers. The LFM3 run was stopped. Its tab shows completed trials that overlap with these questions. Untested questions have no effect on accuracy.</p>
+<p>From 3,063 questions we removed 1,063 that both methods answered correctly, prioritizing frequent wording patterns and short runs. We kept the 1,745 fully scored pairs and set aside 255 interruptions or unresolved grades. Each replacement is a new question where at least one method missed and both trials received a grade. We prioritized patterns with ARD misses and limited new ARD-only wins to 76, which kept the original ARD score without Python at or below 63%. Questions missed by both methods count toward the set.</p>
+<p>Scores count fully correct answers out of 2,000. Partial answers, incorrect answers and missing answers count as misses. We show a comparison only when both methods have a grade for every question.</p>
+<p>Qwen4 used a shared cached HTTP proxy with up to 80 steps and 20 minutes per trial. The ARD run with Python reuses 661 graded trials from an earlier run with shorter document excerpts.</p>
 </details>
-<div class="row" id="questions"><h2>Questions and answers</h2><span><a href="questions.json" download>Questions (JSON)</a> · <a href="results.json" download>Results (JSON)</a></span></div>
-<p class="meta"><a href="both-correct.json" download>Download all both-correct Qwen4 questions</a> · <span id="archive"></span></p>
+<div class="row" id="questions"><h2>Questions and answers</h2><span><a href="questions.json" download>Questions (JSON)</a> · <a href="results.json" download>Catalog results</a> · <a href="http.json" download>HTTP and search results</a> · <a href="both-correct.json" download>Original Files and ARD successes</a></span></div>
 <div class="tools"><input type="search" id="search" aria-label="Search questions" placeholder="Search by question, number or publisher"><select id="filter" aria-label="Outcome"></select></div>
 <small>Expand a question to compare the saved answer excerpts with the reference. Answers may be truncated.</small>
 <div class="pager"><span id="count" aria-live="polite"></span><div><button id="prev">Previous</button> <button id="next">Next</button></div></div>
@@ -109,18 +103,10 @@ b{font-weight:600}
 </main>
 <script>
 const el=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US')
-function outcomeLabels([left,right],[first,second]){
- return {
-  both:'Correct with '+left+' and '+right,
-  [first+' only']:left+' correct, '+right+' missed',
-  [second+' only']:right+' correct, '+left+' missed',
-  neither:'Missed by '+left+' and '+right,
-  interrupted:'Interrupted',review:'Needs review'
- }
-}
-const titles={'http-advanced':'Qwen4 · HTTP with and without Parallel Advanced','http-parallel':'Qwen4 · HTTP with and without Parallel Fast',http:'Qwen4 · HTTP only','http-web':'Qwen4 · HTTP with and without Exa',inkling:'Inkling-2-mini · Original ARD',catalogs:'ARD · Catalog comparison',qwen:'Qwen4 without Python',python:'Qwen4 with Python',lfm:'LFM3 1.7B'}
+const total=2000
+const views=new Map()
 const grade={pending:'Pending',full:'Correct',wrong:'Wrong',none:'No answer',partial:'Partial',partly:'Partial',ungraded:'Ungraded'}
-let labels,names,data,run,page=0,combined=false,visibleRows
+let labels,names,page=0,visibleRows
 const size=25
 // Keep each question in the same relative position across tabs until reload.
 const questionRanks=new Map()
@@ -134,104 +120,48 @@ function displayOrder(rows){
 function add(parent,tag,text,cls){
  const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e
 }
-const defaultIntro=el('intro').textContent
-function render(){
- run=Object.hasOwn(titles,location.hash.slice(1))?location.hash.slice(1):'python'
- if(!data[run])run='qwen'
- const http=run.startsWith('http')
- const searchKey=run.startsWith('http-')?run.slice(5):null
- const engine={parallel:'Parallel Fast',advanced:'Parallel Advanced',web:'Exa'}[searchKey]
- el('date').textContent='Snapshot · '+(http?data.httpDate:data.date)
- el('progress').textContent=http?fmt(data.baseline.trials)+' of 10,000 Qwen4 trials saved · '+fmt(data.baseline.active)+' in progress · '+fmt(data.baseline.retried)+' of '+fmt(data.baseline.reruns)+' interrupted trials rerun':data.overview
- const download=el('questions').querySelector('a[href$="results.json"],a[href$="http.json"]')
- download.href=http?'http.json':'results.json'
- el('method').hidden=http
- const original=run==='inkling' && data.inkling.catalog==='original'
- el('intro').textContent=searchKey?'Does web search improve Qwen4’s answers? Both versions have cached HTTP access and sandboxed Python. The second also has '+engine+' search. Neither has catalog access.':http?'Can the model find and use public data with HTTP GET and POST alone? Both versions use the same cached proxy, without catalog access, ARD or a search tool. One version can also run sandboxed Python.':original?'Does sandboxed Python help Inkling answer questions with the original ARD catalog? Both trials use the same ranked search and cached HTTP access.':defaultIntro
- names=(http||original)?data[run].methods:run==='catalogs'?['Original','Grouped']:['Files','ARD']
- const variants=searchKey?['python',searchKey]:(http||original)?['plain','python']:['Files','ARD']
- labels=outcomeLabels(names,variants)
- if(variants[0]==='plain')Object.assign(labels,{
-  both:'Correct with and without Python',
-  'plain only':'Correct only without Python',
-  'python only':'Correct only with Python',
-  neither:'Missed with and without Python'
- })
- document.querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.run===run))
- if(http)labels={...labels,pending:'Pending'}
- const keys=Object.keys(labels).slice(0,4)
- const projection=run==='python'&&combined
- el('views').hidden=run!=='python'
- el('combined').setAttribute('aria-pressed',combined)
- el('measured').setAttribute('aria-pressed',!combined)
- const tested=new Map(data.python.rows.filter(r=>keys.includes(r.outcome)).map(r=>[r.id,r]))
- const merged=data.qwen.rows.map(r=>{
-  const test=tested.get(r.id)
-  const carried=r.grades.map((g,i)=>g==='full'&&test?.grades[i]!=='full')
-  const grades=r.grades.map((g,i)=>carried[i]?g:(test||r).grades[i])
-  const answers=r.answers.map((a,i)=>carried[i]?a:(test||r).answers[i])
-  const origin=carried.map(c=>c||!test?'Without Python':'Python enabled')
-  const [x,y]=grades
-  const outcome=x==='full'?(y==='full'?'both':'Files only'):(y==='full'?'ARD only':'neither')
-  return {...r,grades,answers,origin,outcome}
- })
- const total=data[run].total, rows=projection?merged:data[run].rows, counts=Object.fromEntries(Object.keys(labels).map(k=>[k,rows.filter(r=>r.outcome===k).length]))
- const scored=rows.filter(r=>keys.includes(r.outcome)), n=scored.length
- el('model').textContent=titles[run]
- el('info').textContent=fmt(n)+(run==='python'?' completed Files and ARD pairs':' scored pairs')+' of '+fmt(total)+' questions'
- el('excluded').textContent=fmt(counts.interrupted)+' interrupted · '+fmt(counts.review)+' awaiting review · '+fmt(http?counts.pending:total-rows.length)+(run==='lfm'?' without a result':run==='qwen'?' remaining to select':' remaining')
- if(projection){
-  el('info').textContent='Projected · '+fmt(total)+' questions'
-  el('excluded').textContent=fmt(tested.size)+' scored Python pairs · '+fmt(rows.length-tested.size)+' baseline pairs only · '+fmt(total-rows.length)+' remaining to select'
+function comparison(key,title,methods,left,right){
+ const index=new Map(right.map(r=>[String(r.id),r]))
+ const rows=[]
+ if(left.length!==total || index.size!==total || right.length!==total || new Set(left.map(r=>String(r.id))).size!==total)return
+ for(const l of left){
+  const r=index.get(String(l.id))
+  if(!r || r.question!==l.question)return
+  const grades=[l.grades[0],r.grades[1]]
+  if(!grades.every(g=>['full','wrong','partial','partly','none'].includes(g)))return
+  const [x,y]=grades.map(g=>g==='full')
+  rows.push({...l,grades,answers:[l.answers[0],r.answers[1]],outcome:x?(y?'both':'left'):(y?'right':'neither')})
  }
+ views.set(key,{title,methods,rows})
+ const button=add(el('runs'),'button',title)
+ button.dataset.run=key
+ button.onclick=()=>location.hash=key
+}
+function render(){
+ const run=views.has(location.hash.slice(1))?location.hash.slice(1):views.keys().next().value
+ const {title,methods,rows}=views.get(run)
+ names=methods
+ const [a,b]=names
+ labels={both:'Correct with '+a+' and '+b,left:a+' correct, '+b+' missed',right:b+' correct, '+a+' missed',neither:'Missed by '+a+' and '+b}
+ const counts=Object.fromEntries(Object.keys(labels).map(k=>[k,rows.filter(r=>r.outcome===k).length]))
+ document.querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.run===run))
+ el('model').textContent=title
+ el('info').textContent=fmt(total)+' / '+fmt(total)+' scored'
  el('scores').replaceChildren()
  names.forEach((name,i)=>{
-  const hits=scored.filter(r=>r.grades[i]==='full').length, denom=projection?total:n, pct=denom?(Math.round(1000*hits/denom)/10).toFixed(1)+'%':'—'
+  const hits=rows.filter(r=>r.grades[i]==='full').length
+  const pct=(Math.round(1000*hits/total)/10).toFixed(1)+'%'
   const box=add(el('scores'),'section','')
   add(box,'b',name);add(box,'div','')
-  add(box,'strong',pct);add(box,'small','  '+fmt(hits)+' of '+fmt(denom)+(projection?' credited':' correct'))
+  add(box,'strong',pct)
+  add(box,'small','  '+fmt(hits)+' of '+fmt(total)+' correct')
   add(add(box,'div','','track'),'div','').style.width=pct
  })
- el('comparison').textContent=''
- if(projection){
-  const count=(rows,i)=>rows.filter(r=>r.grades[i]==='full').length
-  const parts=names.map((name,i)=>name+' keeps '+fmt(count(data.qwen.rows,i))+' baseline successes and adds '+fmt(count(rows,i)-count(data.qwen.rows,i))+' Python recoveries.')
-  el('comparison').textContent=parts.join(' ')+' Each method gets credit once per question if either run succeeded. This assumes earlier successes carry over, even when a retry missed.'+(rows.length<total?' The '+fmt(total-rows.length)+' slots still being selected receive no credit yet.':'')
- }else if(run==='python'){
-  const ids=new Set(scored.map(r=>r.id)), before=data.qwen.rows.filter(r=>ids.has(r.id))
-  const hits=(rs,i)=>rs.filter(r=>r.grades[i]==='full').length
-  const either=rs=>rs.filter(r=>r.grades.includes('full')).length
-  el('comparison').textContent='This comparison includes only completed Files and ARD pairs. The main table includes all completed ARD trials, even when Files was interrupted. On the same '+n+' scored pairs, Files went from '+hits(before,0)+' to '+hits(scored,0)+' correct and ARD from '+hits(before,1)+' to '+hits(scored,1)+'. At least one method answered correctly on '+either(before)+' questions before and '+either(scored)+' with Python available.'
- }
- if(http){
-  const r=data[run]
-  el('comparison').textContent=r.phase+' · '+(searchKey?fmt(r.counts.python)+' Python trials without '+engine+' · '+fmt(r.counts[searchKey])+' with '+engine:fmt(r.counts.plain)+' trials without Python · '+fmt(r.counts.python)+' with Python')+'. Accuracy uses only questions scored in both versions. HTTP errors are returned to the model so it can keep trying for up to 80 steps or 20 minutes.'
- }
- if(original){
-  const r=data.inkling
-  const phase={running:'Running',draining:'Finishing active trials',complete:'Complete',stopped:'Paused'}[r.phase]
-  el('comparison').textContent=phase+' · '+fmt(r.counts.plain||0)+' trials without Python · '+fmt(r.counts.python||0)+' with Python. Only questions scored in both versions count toward accuracy. Original ARD searches cost $'+r.spent.toFixed(3)+'. Total Inkling ARD spending including earlier runs is $'+(r.spent+r.prior).toFixed(3)+' of $'+r.cap+'. GPU rental is separate.'
- }
- if(run==='catalogs'){
-  const box=el('comparison')
-  const phase={waiting:'Queued after the original Qwen + Python run',provisioning:'Starting the sandbox',running:'Running',complete:'Complete',stopped:'Paused'}[data.catalogs.phase]
-  add(box,'b',(phase||'Catalog comparison')+' · '+fmt(rows.length)+' of '+fmt(total)+' consolidated trials recorded')
-  add(box,'p','Both runs use ARD and sandboxed Python. The grouped catalog combines 8,507 source entries into 3,134 variables. The grouped instance embeds and reranks variable labels without publisher boosts. The agent sees source details after retrieval. The comparison measures grouping and ranking together. Headline scores include every pair graded in both runs.')
-  for(const [k,label] of [['fresh','Same tool settings'],['affected','Same settings, reference entry grouped'],['returned','Same settings, at least one group returned']]){
-   const v=data.comparison[k];if(!v.n)continue
-   add(box,'b',label+' · '+fmt(v.n)+' pairs')
-   for(const key of ['original','grouped']){
-    const a=v[key]
-    add(box,'div',(key==='original'?'Original':'Grouped')+' · '+fmt(a.correct)+' correct · '+a.medianSeconds+' s median · '+fmt(a.meanTokens)+' mean tokens · $'+a.meanARD.toFixed(5)+' mean ARD fees')
-   }
-  }
-  add(box,'p','The matched settings exclude 661 earlier baseline pairs with shorter document excerpts. ARD fees cover search model calls. GPU time is billed separately.')
- }
+ el('comparison').textContent=run==='qwen'?'The original comparison used Files and ARD without Python.':run==='http'?'Only the second method has Python access.':'Both methods have HTTP access and sandboxed Python.'
  el('buckets').replaceChildren()
  el('filter').replaceChildren(new Option('All questions',''))
  for(const [k,label] of Object.entries(labels)){
   el('filter').add(new Option(label+' ('+fmt(counts[k])+')',k))
-  if(!keys.includes(k))continue
   const b=add(el('buckets'),'button','')
   add(b,'strong',fmt(counts[k]));b.append(label);b.dataset.key=k
   b.onclick=()=>{el('filter').value=el('filter').value===k?'':k;show(0)}
@@ -260,10 +190,9 @@ function show(p){
   if(r.reference){add(item,'b','Reference  ');item.append(r.reference)}
  }
 }
-function overview(snapshot,mode){
- const group=snapshot.scorecard[mode],matched=mode==='matched'
- el('allScores').setAttribute('aria-pressed',!matched)
- el('sharedScores').setAttribute('aria-pressed',matched)
+function overview(snapshot){
+ const group=snapshot.scorecard.all
+ if(!['plain','python','web','parallel','advanced','ardPython'].every(k=>group[k]?.n===total && !group[k].interrupted))return
  const rows=['accuracyRow','latencyRow','gpuRow','searchRow','costRow'].map(el)
  rows.forEach(row=>row.replaceChildren(row.firstElementChild))
  for(const key of ['plain','python','web','parallel','advanced','ardPython']){
@@ -280,75 +209,29 @@ function overview(snapshot,mode){
   if(['web','parallel','advanced'].includes(key) && n && r.searchCount!=null) add(search,'small',fmt(r.searchCount)+' searches · '+(r.searchCount/n).toFixed(2)+' per question')
   add(rows[4],'td',money(r.cost)).style.fontWeight='700'
  }
- const complete=Object.values(snapshot.scorecard.matched).every(r=>r.n===2000)
- el('sharedScores').parentElement.hidden=complete
- el('scopeNote').textContent=snapshot.date+' · '+(complete?'All six methods completed the same 2,000 questions.':matched?'Questions completed by all six methods. The matched view excludes '+fmt(snapshot.scorecard.all.ardPython.interrupted)+' interrupted ARD trials.':'All 2,000 questions per method. Interruptions without an answer count as misses.')
+ el('scopeNote').textContent=snapshot.date+' · All six methods completed the same 2,000 questions.'
  el('overview').hidden=false
 }
 async function init(){
- data=await (await fetch('results.json',{cache:'no-cache'})).json()
- el('archive').textContent=fmt(data.bothSaved)+' saved across the original run and screening, including 1,027 in this benchmark.'
- el('catalogs').hidden=!data.catalogs
- el('inkling').hidden=!data.inkling
- el('date').textContent='Snapshot · '+data.date
- data.overview=fmt(data.added)+' of 255 new questions selected from '+fmt(data.screened)+' completed pairs. '+(data.qwen.rows.length===2000?'All 2,000 questions are scored for Qwen4. ':'')+({preparing:'The Python comparison is preparing to resume.',waiting:'Python shows 661 previously scored pairs while the new run is pending.',running:'The Python comparison is running.',complete:'The Python comparison has finished.',stopped:'The Python comparison is paused.',provisioning:'The Python sandbox is starting.'}[data.pythonPhase]||'')
- try{
-  let snapshot=await (await fetch('http.json',{cache:'no-cache'})).json()
-  if(snapshot.scorecard){
-   el('allScores').onclick=()=>overview(snapshot,'all')
-   el('sharedScores').onclick=()=>overview(snapshot,'matched')
-   overview(snapshot,'matched')
-  }
-  data.http=snapshot.http
-  data['http-advanced']=snapshot['http-advanced']
-  data['http-parallel']=snapshot['http-parallel']
-  data['http-web']=snapshot['http-web']
-  data.httpDate=snapshot.date
-  data.baseline=snapshot.baseline
-  for(const b of document.querySelectorAll('[data-run^="http"]'))b.hidden=!data[b.dataset.run]
-  const link=add(el('progress').parentNode,'a','Qwen4 HTTP and web search · '+fmt(data.baseline.trials)+' of 10,000 trials saved')
-  link.href='#http'
-  el('progress').after(link)
-  window.addEventListener('hashchange',()=>link.hidden=location.hash.startsWith('#http'))
-  link.hidden=location.hash.startsWith('#http')
-  async function refreshScores(){
-   if(document.hidden || snapshot['http-advanced']?.phase==='Complete')return
-   try{
-    const res=await fetch('http.json',{cache:'no-cache'})
-    if(!res.ok)return
-    const next=await res.json()
-    if(!next.scorecard || next.date===snapshot.date)return
-    snapshot=next
-    data.http=next.http
-    data['http-advanced']=next['http-advanced']
-    data['http-parallel']=next['http-parallel']
-    data['http-web']=next['http-web']
-    data.httpDate=next.date
-    data.baseline=next.baseline
-    link.textContent='Qwen4 HTTP and web search · '+fmt(data.baseline.trials)+' of 10,000 trials saved'
-    overview(next,el('sharedScores').getAttribute('aria-pressed')==='true'?'matched':'all')
-    if(run.startsWith('http')){
-     const f=el('filter').value,q=el('search').value,p=page
-     render()
-     el('filter').value=f
-     el('search').value=q
-     show(p)
-     if(p && !el('list').childElementCount)show(0)
-    }
-   }catch(e){console.warn('Keeping the last published scores.',e)}
-  }
-  setInterval(refreshScores,120000)
-  document.addEventListener('visibilitychange',refreshScores)
- }catch(e){if(location.hash.startsWith('#http'))data.overview='HTTP results unavailable. Please refresh the page.'}
+ const [catalog,snapshot]=await Promise.all(['results.json','http.json'].map(async file=>(await fetch(file,{cache:'no-cache'})).json()))
+ overview(snapshot)
+ const http=snapshot.http.rows
+ const baseline=http.map(r=>({...r,grades:[r.grades[1]],answers:[r.answers[1]]}))
+ comparison('python','HTTP vs ARD',['HTTP','ARD'],baseline,catalog.python.rows)
+ for(const key of ['http-web','http-parallel','http-advanced']){
+  const {methods,rows}=snapshot[key]
+  comparison(key,methods.join(' vs '),methods,rows,rows)
+ }
+ comparison('http','HTTP without vs with Python',['HTTP (no Python)','HTTP'],http,http)
+ comparison('qwen','Files vs ARD without Python',['Files','ARD'],catalog.qwen.rows,catalog.qwen.rows)
+ if(!views.size)throw Error('No complete comparison')
+ el('intro').textContent='Compare answers across the same 2,000 questions.'
  el('app').hidden=false
- document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>location.hash=b.dataset.run)
- el('combined').onclick=()=>{combined=true;render()}
- el('measured').onclick=()=>{combined=false;render()}
- window.onhashchange=()=>{combined=false;render()}
+ window.onhashchange=render
  el('filter').onchange=el('search').oninput=()=>show(0)
  el('prev').onclick=()=>show(page-1);el('next').onclick=()=>show(page+1)
  render()
 }
-init().catch(()=>el('date').textContent='Results unavailable. Please refresh the page.')
+init().catch(()=>el('intro').textContent='Results unavailable. Please refresh the page.')
 </script>
 </html>
