@@ -30,6 +30,12 @@ details{border-top:1px solid var(--line);padding:15px 0;overflow-wrap:anywhere}
 summary{font-weight:500}
 summary::marker{color:var(--green)}
 .meta{display:block;margin:6px 0 0 18px;font-weight:400}
+.outcomes{display:flex;flex-wrap:wrap;gap:5px 8px;margin:8px 0 0 18px;font-size:12px;font-weight:600;line-height:1.5}
+.outcomes>span{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:5px;white-space:nowrap}
+.hit{color:#176045}.miss{color:#982f2c}
+.outcomes .hit{background:#e5f3ea}.outcomes .miss{background:#fbe9e6}
+.outcomes .hit::before{content:"✓"}.outcomes .miss::before{content:"✕"}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .answers{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0}
 .answers>div{background:var(--panel);border-radius:8px;padding:14px}
 b{font-weight:600}
@@ -101,7 +107,7 @@ function questionRows(catalog,snapshot){
    if(!rows.has(id))rows.set(id,{id,question:r.question,source:r.source,reference:r.reference,answers:new Map()})
    const row=rows.get(id)
    if(row.question!==r.question || row.answers.has(key) || !Object.hasOwn(grade,result))throw Error('Inconsistent results')
-   row.answers.set(key,{name,grade:grade[result],answer:r.answers[index]})
+   row.answers.set(key,{name,correct:result==='full',grade:grade[result],answer:r.answers[index]})
    if(result==='full')hits++
   }
   if(rows.size!==total || hits!==scores.correct)throw Error('Score mismatch')
@@ -127,10 +133,15 @@ function show(p){
  for(const r of rows.slice(start,end)){
   const item=add(el('list'),'details',''), heading=add(item,'summary',r.question)
   add(heading,'span',['Q'+r.id,r.source].filter(Boolean).join(' · '),'meta')
+  const outcomes=add(heading,'span','','outcomes')
   const answers=add(item,'div','','answers')
   for(const result of r.answers.values()){
+   const status=result.correct?'hit':'miss'
+   const badge=add(outcomes,'span',result.name,status)
+   badge.title=result.name+' · '+result.grade
+   add(badge,'span',' '+result.grade,'sr')
    const a=add(answers,'div','')
-   add(a,'b',result.name+' · '+result.grade)
+   add(a,'b',result.name+' · '+result.grade,status)
    add(a,'div',result.answer||'No saved answer')
   }
   if(r.reference){add(item,'b','Reference  ');item.append(r.reference)}
