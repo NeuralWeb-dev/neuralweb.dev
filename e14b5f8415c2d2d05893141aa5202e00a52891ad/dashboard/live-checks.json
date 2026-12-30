@@ -1,0 +1,1439 @@
+{
+  "revision": "7e7e8d768195",
+  "host": "https://cci-1073285127186.us-central1.run.app/",
+  "scope": "Targeted checks of replies to synthetic messages. Multi-message conversations contribute one check per reply. No approval links were used. The branch checks are also on the public dashboard. These results are separate from the paired and wider benchmarks.",
+  "totals": {
+    "tested": 88,
+    "passed": 88
+  },
+  "groups": {
+    "additional": {
+      "count": 10,
+      "passed": 10,
+      "results": [
+        {
+          "shop": "spa",
+          "customer": "How much is a men's haircut, and what brand of shampoo do you use?",
+          "answer": "1 × Men's Haircut · Rs 590 · 30 minutes each\nI don’t have enough information to answer the rest.",
+          "kinds": [
+            "speech act",
+            "scope",
+            "conversation kind",
+            "inquiry subject",
+            "inquiry names",
+            "inquiry subject",
+            "inquiry subject",
+            "answer coverage"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "customer": "What's in Rave Idli and what kind of chutney comes with it?",
+          "answer": "Rave Idli — Semolina and sour curd, with mustard seeds, cashews and curry leaves.\nThe menu description may be incomplete. Please check with the restaurant if you need to avoid an ingredient.\nI don’t have enough information to answer the rest.",
+          "kinds": [
+            "speech act",
+            "scope",
+            "inquiry subject",
+            "inquiry facets",
+            "inquiry fields",
+            "inquiry fields",
+            "inquiry fields",
+            "answer coverage"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "hotel",
+          "customer": "Are there rooms for 12 adults and 6 children in one room on Jan 5th for one night?",
+          "answer": "None of the matching room types fits that many people. Lake View Deluxe allows up to 3 adults and 2 children. Garden Cottage allows up to 2 adults and 1 child. Forest Suite allows up to 4 adults and 2 children.\nHow many adults and children should I check for one room?",
+          "kinds": [
+            "speech act",
+            "conversation kind",
+            "inquiry subject",
+            "inquiry fields",
+            "inquiry fields",
+            "inquiry subject",
+            "inquiry fields",
+            "answer coverage"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "parcels",
+          "customer": "Does NEE-4201 need a signature?",
+          "answer": "I don’t have enough information to answer that question.",
+          "kinds": [
+            "speech act",
+            "scope",
+            "inquiry membership",
+            "inquiry subject",
+            "answer coverage"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "birds",
+          "customer": "Can you show men's shoes under $5?",
+          "answer": "No available products matched your search. What would you like to change?",
+          "kinds": [
+            "speech act",
+            "scope",
+            "conversation kind",
+            "meaning",
+            "search criteria",
+            "price direction",
+            "attribute candidates",
+            "search attributes",
+            "answer coverage"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "earth",
+          "customer": "What size is the model wearing in the Peach Blossom kurta photos?",
+          "answer": "I don’t have enough information to answer that question.",
+          "kinds": [
+            "speech act",
+            "scope",
+            "conversation kind",
+            "meaning",
+            "meaning",
+            "references",
+            "references",
+            "references",
+            "references",
+            "references",
+            "fields",
+            "reconsider",
+            "fields",
+            "answer coverage"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "yoga",
+          "customer": "Who teaches Yin Yoga and where did they go to school?",
+          "answer": "Yin Yoga with Leela · Wed 23 Dec at 7:00 PM to 8:00 PM · Full, no waiting list available · 1 visit\nYin Yoga with Leela · Sat 26 Dec at 7:00 AM to 8:00 AM · 5 online places available · 1 visit\nYin Yoga with Leela · Sat 26 Dec at 6:00 PM to 7:00 PM · 6 online places available · 1 visit\nYin Yoga with Leela · Sun 27 Dec at 6:00 PM to 7:00 PM · Online places taken. Ask the studio about in-person places · 1 visit\nI don’t have enough information to answer the rest.",
+          "kinds": [
+            "speech act",
+            "scope",
+            "conversation kind",
+            "inquiry subject",
+            "inquiry calendar",
+            "inquiry filters",
+            "inquiry fields",
+            "answer coverage"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "customer": "I'd like a facial Friday at 4, but what kind of lighting do you have in the treatment room?",
+          "answer": "I don’t have enough information to answer that question.\nYou • Classic Facial, Fri 1 Jan at 4:00 PM, Rs 2124.\nIs that everything?",
+          "kinds": [
+            "speech act",
+            "compound request",
+            "conversation kind",
+            "inquiry subject",
+            "unresolved question",
+            "multiplicity",
+            "reference",
+            "fields",
+            "start or constraint",
+            "open alternatives"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "customer": "How many calories are in a vada? Add one vada to my list, please.",
+          "answer": "The published menu doesn’t specify the calories for Vade. You can ask the restaurant at +91 98868 94128.\nPersonal list for you • 1 × Vade.\nIs that everything?",
+          "kinds": [
+            "speech act",
+            "compound request",
+            "scope",
+            "offering requirements",
+            "inquiry subject",
+            "inquiry facets",
+            "inquiry fields",
+            "inquiry fields",
+            "inquiry fields",
+            "answer coverage",
+            "missing information",
+            "request count",
+            "request members",
+            "recipients",
+            "request quantities",
+            "inquiry fields",
+            "inquiry subject"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "customer": "Can you do a men's haircut at 3 on Friday, and how much will it cost?",
+          "answer": "1 × Men's Haircut · Rs 590 · 30 minutes each\nTotal Rs 590\nYou • Men's Haircut, Fri 1 Jan at 3:00 PM, Rs 590.\nIs that everything?",
+          "kinds": [
+            "speech act",
+            "compound request",
+            "conversation kind",
+            "inquiry subject",
+            "inquiry names",
+            "inquiry subject",
+            "inquiry subject",
+            "inquiry subject",
+            "answer coverage",
+            "multiplicity",
+            "reference",
+            "fields",
+            "start or constraint",
+            "open alternatives"
+          ],
+          "ok": true
+        }
+      ]
+    },
+    "birds": {
+      "count": 2,
+      "passed": 2,
+      "results": [
+        {
+          "shop": "birds",
+          "customer": "Show me running shoes",
+          "answer": "1. Women's Tree Runner - Kaikoura White (White Sole) · USD 100\n2. Women's Tree Runner - Jet Black (Black Sole) · USD 60\n3. Women's Tree Runner - Navy Night (White Sole) · USD 60\n4. Men's Tree Runner - Wheat (Beige Sole) · USD 100\n5. Trino® Sprinters - Low - Navy Night · USD 15\n6. Women's SuperLight Wool Runners - Natural Black (Light Grey Sole) · USD 84\n7. Women's SuperLight Wool Runners - Natural Black (Blizzard Sole) · USD 96\n8. Men's Trail Runner - Natural Black (Rugged Khaki Sole) · USD 145\n9. Men's Tree Runner NZ - Medium Grey (Blizzard Sole) · USD 70\n10. Men's Tree Runner NZ - Natural Black (Blizzard Sole) · USD 100",
+          "kinds": [
+            "speech act",
+            "scope",
+            "conversation kind",
+            "meaning",
+            "search criteria",
+            "attribute candidates",
+            "search attributes",
+            "category",
+            "category",
+            "category",
+            "category",
+            "category",
+            "category",
+            "category",
+            "category",
+            "answer coverage"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "birds",
+          "customer": "What is the precise weight of the Tree Runners in grams?",
+          "answer": "I don’t have enough information to answer that question.",
+          "kinds": [
+            "speech act",
+            "scope",
+            "conversation kind",
+            "meaning",
+            "meaning",
+            "references",
+            "references",
+            "references",
+            "references",
+            "references",
+            "references",
+            "references",
+            "references",
+            "product question",
+            "answer coverage"
+          ],
+          "ok": true
+        }
+      ]
+    },
+    "branches": {
+      "count": 18,
+      "passed": 18,
+      "results": [
+        {
+          "shop": "mtr-indiranagar",
+          "question": "what kind of meals do you have and what are the timings",
+          "want": [
+            "MTR Special Meal",
+            "MTR Mini Meal",
+            "12:30",
+            "7:30 PM",
+            "Tuesday",
+            "Sunday",
+            "Kosambari",
+            "Payasa"
+          ],
+          "avoid": [
+            "hours differ",
+            "8:00 PM"
+          ],
+          "answer": "The menu lists 2 set meals.\nMeals · Tuesday – Sunday · 12:30 PM – 3:30 PM, 7:30 PM – 9:30 PM\nMTR Special Meal — Includes Juice, Kosambari, Palya, Mini Poori/Dose, Saagu & Chutney, Rice, Pappad, Rasam, Sambhar, Bisibele Bhath, Payasa, Sweet, Khara, Curd Rice & Pickle, Fruit Salad w/ Ice Cream, Beeda (Paan), Rice Bhath.\nMTR Mini Meal — Includes Mini Poori, Saagu & Chutney, Palya, Rice, Pappad, Rasam, Sambhar, Payasa, Curd Rice & Pickle.",
+          "seconds": 4.725,
+          "ok": true,
+          "hasLink": false,
+          "calls": 8,
+          "costInPaise": 0.97784567496
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "What kinds of meals do you have and when are they served?",
+          "want": [
+            "MTR Special Meal",
+            "MTR Mini Meal",
+            "12:30",
+            "7:30 PM",
+            "Tuesday",
+            "Sunday",
+            "Kosambari",
+            "Payasa"
+          ],
+          "avoid": [
+            "hours differ"
+          ],
+          "answer": "The menu lists 2 set meals.\nMeals · Tuesday – Sunday · 12:30 PM – 3:30 PM, 7:30 PM – 9:30 PM\nMTR Special Meal — Includes Juice, Kosambari, Palya, Mini Poori/Dose, Saagu & Chutney, Rice, Pappad, Rasam, Sambhar, Bisibele Bhath, Payasa, Sweet, Khara, Curd Rice & Pickle, Fruit Salad w/ Ice Cream, Beeda (Paan), Rice Bhath.\nMTR Mini Meal — Includes Mini Poori, Saagu & Chutney, Palya, Rice, Pappad, Rasam, Sambhar, Payasa, Curd Rice & Pickle.",
+          "seconds": 4.564,
+          "ok": true,
+          "hasLink": false,
+          "calls": 8,
+          "costInPaise": 0.9727770969000001
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "What can I get for breakfast?",
+          "want": [
+            "7:00 AM",
+            "Mangalore Buns",
+            "Ragi Dose"
+          ],
+          "avoid": [
+            "6:30 AM"
+          ],
+          "answer": "Morning · Tuesday – Sunday · 7:00 AM – 12:30 PM\nRice Idli, Vade, Kharabhath, Kesaribhath, Chow Chow Bhath, Rave Idli, Bisibele Bhath, Khara Pongal (Saturday, Sunday), Poori (2 pieces), Curd Vade, Mangalore Buns (2 pieces), Mini Tiffin Combo, Masala Dose, Plain Dose, Pudi Dose, Neer Dose (2 pieces), Khali Dose (2 pieces), Wheat Dose (2 pieces), Ragi Dose (2 pieces)",
+          "seconds": 4.688,
+          "ok": true,
+          "hasLink": false,
+          "calls": 8,
+          "costInPaise": 0.9248205506400001
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "What kinds of idli do you have?",
+          "want": [
+            "Rice Idli",
+            "Button Idli",
+            "Thatte Idli"
+          ],
+          "avoid": [
+            "Vade"
+          ],
+          "answer": "Morning · Tuesday – Sunday · 7:00 AM – 12:30 PM\nRice Idli, Rave Idli\nEvening · Tuesday – Sunday · 3:30 PM – 9:30 PM\nRave Idli, Button Idli, Pudi Button Idli, Thatte Idli",
+          "seconds": 2.561,
+          "ok": true,
+          "hasLink": false,
+          "calls": 9,
+          "costInPaise": 1.2355633747800001
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "Where are you located?",
+          "want": [
+            "Indiranagar",
+            "560038",
+            "94116"
+          ],
+          "avoid": [
+            "Lalbagh"
+          ],
+          "answer": "#305, 1st Stage, 100 Feet Road, Indiranagar, Bengaluru – 560038 · +91 98868 94116",
+          "seconds": 2.637,
+          "ok": true,
+          "hasLink": false,
+          "calls": 9,
+          "costInPaise": 1.28780871786
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "Are you open on Monday?",
+          "want": [
+            "Closed"
+          ],
+          "avoid": [
+            "Breakfast"
+          ],
+          "answer": "Monday — Closed",
+          "seconds": 2.68,
+          "ok": true,
+          "hasLink": false,
+          "calls": 9,
+          "costInPaise": 1.2839098116600003
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "What's included in the mini meal?",
+          "want": [
+            "MTR Mini Meal",
+            "Mini Poori",
+            "Payasa"
+          ],
+          "avoid": [
+            "Kosambari"
+          ],
+          "answer": "MTR Mini Meal\nIncludes Mini Poori, Saagu & Chutney, Palya, Rice, Pappad, Rasam, Sambhar, Payasa, Curd Rice & Pickle.\nMeals · Tuesday – Sunday · 12:30 PM – 3:30 PM, 7:30 PM – 9:30 PM\nThe menu description may be incomplete. Please check with the restaurant if you need to avoid an ingredient.",
+          "seconds": 2.105,
+          "ok": true,
+          "hasLink": false,
+          "calls": 9,
+          "costInPaise": 1.35759913884
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "Can I have the mini meal at 8 pm on Sunday?",
+          "want": [
+            "Personal list",
+            "MTR Mini Meal",
+            "20:00"
+          ],
+          "avoid": [
+            "isn’t listed"
+          ],
+          "answer": "Personal list for you • 1 × MTR Mini Meal · Sunday 20:00.\nIs that everything?",
+          "seconds": 2.328,
+          "ok": true,
+          "hasLink": false,
+          "calls": 10,
+          "costInPaise": 1.4971799808000001
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "Do you have ginger tea?",
+          "want": [
+            "ginger",
+            "Tea",
+            "94116"
+          ],
+          "avoid": [
+            "Filter Coffee",
+            "94128"
+          ],
+          "answer": "I can’t confirm “ginger” for Tea from the published menu. You can ask the restaurant at +91 98868 94116.",
+          "seconds": 2.038,
+          "ok": true,
+          "hasLink": false,
+          "calls": 6,
+          "costInPaise": 1.0850655954600001
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "What's the difference between the special meal and the mini meal?",
+          "want": [
+            "MTR Special Meal",
+            "MTR Mini Meal",
+            "also lists",
+            "Payasa",
+            "Ice Cream",
+            "7:30 PM"
+          ],
+          "avoid": [
+            "doesn’t specify"
+          ],
+          "answer": "All of these include Palya, Saagu & Chutney, Rice, Pappad, Rasam, Sambhar, Payasa, Curd Rice & Pickle.\nMTR Special Meal also lists Juice, Kosambari, Mini Poori/Dose, Bisibele Bhath, Sweet, Khara, Fruit Salad w/ Ice Cream, Beeda (Paan), Rice Bhath.\nMTR Mini Meal also lists Mini Poori.\nMeals · Tuesday – Sunday · 12:30 PM – 3:30 PM, 7:30 PM – 9:30 PM",
+          "seconds": 2.616,
+          "ok": true,
+          "hasLink": false,
+          "calls": 9,
+          "costInPaise": 1.58802449526
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "Which of the two meals comes with payasa?",
+          "want": [
+            "MTR Special Meal includes Payasa",
+            "MTR Mini Meal includes Payasa"
+          ],
+          "avoid": [
+            "doesn’t specify"
+          ],
+          "answer": "MTR Special Meal includes Payasa.\nMTR Mini Meal includes Payasa.",
+          "seconds": 2.508,
+          "ok": true,
+          "hasLink": false,
+          "calls": 10,
+          "costInPaise": 1.5151149493200002
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "Is the mini meal served with chapati?",
+          "want": [
+            "doesn’t confirm",
+            "MTR Mini Meal"
+          ],
+          "avoid": [
+            "Personal list"
+          ],
+          "answer": "The published menu doesn’t confirm that accompaniment for MTR Mini Meal.",
+          "seconds": 2.399,
+          "ok": true,
+          "hasLink": false,
+          "calls": 9,
+          "costInPaise": 1.3338158110200002
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "Is there ice cream with the mini meal?",
+          "want": [
+            "doesn’t confirm",
+            "MTR Mini Meal"
+          ],
+          "avoid": [
+            "Personal list"
+          ],
+          "answer": "The published menu doesn’t confirm that accompaniment for MTR Mini Meal.",
+          "seconds": 2.243,
+          "ok": true,
+          "hasLink": false,
+          "calls": 9,
+          "costInPaise": 1.3338158110200002
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "Does the special come with ice cream?",
+          "want": [
+            "MTR Special Meal",
+            "Ice Cream"
+          ],
+          "avoid": [
+            "MTR Mini Meal"
+          ],
+          "answer": "MTR Special Meal includes Fruit Salad w/ Ice Cream.",
+          "seconds": 2.45,
+          "ok": true,
+          "hasLink": false,
+          "calls": 9,
+          "costInPaise": 1.32640788924
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "Can I get khara pongal for breakfast on Wednesday?",
+          "want": [
+            "isn’t listed for Wednesday",
+            "Saturday",
+            "Sunday"
+          ],
+          "avoid": [
+            "Personal list",
+            "Wednesday · 7:00"
+          ],
+          "answer": "Khara Pongal (Saturday, Sunday)\nKhara Pongal isn’t listed for Wednesday. The menu lists it on Saturday, Sunday.",
+          "seconds": 2.067,
+          "ok": true,
+          "hasLink": false,
+          "calls": 8,
+          "costInPaise": 1.45936059066
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "Do you have Chandrahara on a Saturday?",
+          "want": [
+            "isn’t listed for Saturday",
+            "Sunday"
+          ],
+          "avoid": [
+            "Personal list"
+          ],
+          "answer": "Saturday — Breakfast 7:00 AM–12:30 PM, Meals & Tiffin 12:30 PM–3:30 PM, Tiffin 3:30 PM–7:30 PM, Tiffin & Meals 7:30 PM–9:30 PM\nChandrahara (Sunday)\nChandrahara isn’t listed for Saturday. The menu lists it on Sunday.",
+          "seconds": 2.028,
+          "ok": true,
+          "hasLink": false,
+          "calls": 9,
+          "costInPaise": 1.55800291752
+        },
+        {
+          "shop": "mtr",
+          "question": "what kind of meals do you have and what are the timings",
+          "want": [
+            "one set meal",
+            "MTR Special Meal",
+            "Kosambari",
+            "8:00 PM",
+            "branch hours differ",
+            "Saturday",
+            "Meals Only"
+          ],
+          "avoid": [
+            "MTR Mini Meal"
+          ],
+          "answer": "The menu lists one set meal.\nMeals · 12:30 PM – 3:30 PM (Tue – Fri), 8:00 PM – 9:30 PM (Sat & Sun)\nMTR Special Meal — Includes Juice, Kosambari, Palya, Saagu & Chutney, Mini Poori, Mini Masala Dose, Sweet, Vade, Bisibele Bhath & Raitha, Rice Bhath, Pappad & Pickle, Payasa, Rice, Rasam, Sambhar, Curd Rice, Fruit Mixture, Beeda (Paan).\nThe branch hours differ from the menu listing.\nSaturday & Sunday — Meals Only 12:30 PM–3:30 PM, Tiffin & Meals 3:30 PM–9:30 PM\nPlease check with the restaurant before planning a visit outside the listed serving times.",
+          "seconds": 2.066,
+          "ok": true,
+          "hasLink": false,
+          "calls": 8,
+          "costInPaise": 0.98759294046
+        },
+        {
+          "shop": "mtr",
+          "question": "What can I get for breakfast?",
+          "want": [
+            "Rice Idli",
+            "Filter Coffee",
+            "6:30 AM"
+          ],
+          "avoid": [
+            "Mangalore Buns",
+            "Ragi Dose"
+          ],
+          "answer": "Morning · 6:30 AM – 11:00 AM\nRice Idli, Vade, Kharabhath, Kesaribhath, Rave Idli, Bisibele Bhath, Khara Pongal, Bonda Soup, Curd Vade, Masala Dose, Plain Dose, Pudi Dose, Set Dose (3 pieces)\nSweets & Beverages · Available during Morning and Evening service. Select items also available during Meals.\nJamoon, Halwa (Wednesday, Saturday), Chandrahara (Sunday), Dumroot (Tuesday, Thursday, Sunday), MTR Fruit Mixture, Ice Cream, Filter Coffee, Tea, Milk, Hot Badam Milk, Badam Cold, Grape Juice",
+          "seconds": 2.088,
+          "ok": true,
+          "hasLink": false,
+          "calls": 8,
+          "costInPaise": 0.9353475973800001
+        }
+      ]
+    },
+    "chains": {
+      "count": 13,
+      "passed": 13,
+      "results": [
+        {
+          "shop": "spa",
+          "question": "I'd like to book a men's haircut at 10 on Friday.",
+          "answer": "You • Men's Haircut, Fri 1 Jan at 10:00 AM, Rs 590.\nIs that everything?",
+          "selection": [
+            [
+              "zenoti.book.appointment",
+              {
+                "service_code": "HAIR-02",
+                "date": "2027-01-01",
+                "time": "10:00"
+              },
+              "self",
+              "You • Men's Haircut, Fri 1 Jan at 10:00 AM, Rs 590."
+            ]
+          ],
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "question": "A women's haircut for myself at midday on Wednesday please.",
+          "answer": "You • Women's Haircut, Wed 6 Jan at 12:00 PM, Rs 1180.\nIs that everything?",
+          "selection": [
+            [
+              "zenoti.book.appointment",
+              {
+                "service_code": "HAIR-01",
+                "date": "2027-01-06",
+                "time": "12:00"
+              },
+              "self",
+              "You • Women's Haircut, Wed 6 Jan at 12:00 PM, Rs 1180."
+            ]
+          ],
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "question": "How much does a gel manicure cost?",
+          "answer": "1 × Gel Manicure · Rs 1,062 · 45 minutes each",
+          "selection": [
+            [
+              "zenoti.book.appointment",
+              {
+                "service_code": "HAIR-02",
+                "date": "2027-01-01",
+                "time": "10:00"
+              },
+              "self",
+              "You • Men's Haircut, Fri 1 Jan at 10:00 AM, Rs 590."
+            ]
+          ],
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "question": "What would I pay for the head massage?",
+          "answer": "1 × Head Massage · Rs 826 · 30 minutes each\nTotal Rs 826",
+          "selection": [
+            [
+              "zenoti.book.appointment",
+              {
+                "service_code": "HAIR-01",
+                "date": "2027-01-06",
+                "time": "12:00"
+              },
+              "self",
+              "You • Women's Haircut, Wed 6 Jan at 12:00 PM, Rs 1180."
+            ]
+          ],
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "question": "And how long would both services take together?",
+          "answer": "1 × Men's Haircut · Rs 590 · 30 minutes each\n1 × Gel Manicure · Rs 1,062 · 45 minutes each\nTotal 75 minutes",
+          "selection": [
+            [
+              "zenoti.book.appointment",
+              {
+                "service_code": "HAIR-02",
+                "date": "2027-01-01",
+                "time": "10:00"
+              },
+              "self",
+              "You • Men's Haircut, Fri 1 Jan at 10:00 AM, Rs 590."
+            ]
+          ],
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "question": "How long does that take?",
+          "answer": "1 × Head Massage · Rs 826 · 30 minutes each\nTotal 30 minutes",
+          "selection": [
+            [
+              "zenoti.book.appointment",
+              {
+                "service_code": "HAIR-01",
+                "date": "2027-01-06",
+                "time": "12:00"
+              },
+              "self",
+              "You • Women's Haircut, Wed 6 Jan at 12:00 PM, Rs 1180."
+            ]
+          ],
+          "ok": true
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "One filter coffee, please.",
+          "answer": "Personal list for you • 1 × Filter Coffee.\nIs that everything?",
+          "selection": [
+            [
+              "restaurant.meal-line",
+              {
+                "quantity": 1,
+                "dish": "Filter Coffee"
+              },
+              "self",
+              "Personal list for you • 1 × Filter Coffee."
+            ]
+          ],
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "question": "What's your most expensive treatment?",
+          "answer": "Highest price among matching services\n1 × Classic Facial · Rs 2,124 · 60 minutes each",
+          "selection": [],
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "question": "What does your cheapest service cost?",
+          "answer": "Lowest price among matching services\n1 × Men's Haircut · Rs 590 · 30 minutes each",
+          "selection": [],
+          "ok": true
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "What is in the Mini Meal?",
+          "answer": "MTR Mini Meal\nIncludes Mini Poori, Saagu & Chutney, Palya, Rice, Pappad, Rasam, Sambhar, Payasa, Curd Rice & Pickle.\nMeals · Tuesday – Sunday · 12:30 PM – 3:30 PM, 7:30 PM – 9:30 PM\nThe menu description may be incomplete. Please check with the restaurant if you need to avoid an ingredient.",
+          "selection": [
+            [
+              "restaurant.meal-line",
+              {
+                "quantity": 1,
+                "dish": "Filter Coffee"
+              },
+              "self",
+              "Personal list for you • 1 × Filter Coffee."
+            ]
+          ],
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "question": "Which treatments are the quickest?",
+          "answer": "Shortest duration among matching services\n1 × Men's Haircut · Rs 590 · 30 minutes each\n1 × Head Massage · Rs 826 · 30 minutes each",
+          "selection": [],
+          "ok": true
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "When do you serve it?",
+          "answer": "Monday — Closed\nTuesday – Sunday — Breakfast 7:00 AM–12:30 PM, Meals & Tiffin 12:30 PM–3:30 PM, Tiffin 3:30 PM–7:30 PM, Tiffin & Meals 7:30 PM–9:30 PM\nMTR Mini Meal\nIncludes Mini Poori, Saagu & Chutney, Palya, Rice, Pappad, Rasam, Sambhar, Payasa, Curd Rice & Pickle.\nMeals · Tuesday – Sunday · 12:30 PM – 3:30 PM, 7:30 PM – 9:30 PM",
+          "selection": [
+            [
+              "restaurant.meal-line",
+              {
+                "quantity": 1,
+                "dish": "Filter Coffee"
+              },
+              "self",
+              "Personal list for you • 1 × Filter Coffee."
+            ]
+          ],
+          "ok": true
+        },
+        {
+          "shop": "mtr-indiranagar",
+          "question": "What's on my list?",
+          "answer": "Pending review — Personal list for you • 1 × Filter Coffee.",
+          "selection": [
+            [
+              "restaurant.meal-line",
+              {
+                "quantity": 1,
+                "dish": "Filter Coffee"
+              },
+              "self",
+              "Personal list for you • 1 × Filter Coffee."
+            ]
+          ],
+          "ok": true
+        }
+      ]
+    },
+    "conversation": {
+      "count": 4,
+      "passed": 4,
+      "results": [
+        {
+          "customer": "What can I get for breakfast?",
+          "answer": "Morning · 6:30 AM – 11:00 AM\nRice Idli, Vade, Kharabhath, Kesaribhath, Rave Idli, Bisibele Bhath, Khara Pongal, Bonda Soup, Curd Vade, Masala Dose, Plain Dose, Pudi Dose, Set Dose (3 pieces)\nSweets & Beverages · Available during Morning and Evening service. Select items also available during Meals.\nJamoon, Halwa (Wednesday, Saturday), Chandrahara (Sunday), Dumroot (Tuesday, Thursday, Sunday), MTR Fruit Mixture, Ice Cream, Filter Coffee, Tea, Milk, Hot Badam Milk, Badam Cold, Grape Juice",
+          "ok": true,
+          "shop": "mtr"
+        },
+        {
+          "customer": "how much is rava idli plate?",
+          "answer": "The published menu does not list prices. You can check with the restaurant at +91 98868 94128.",
+          "ok": true,
+          "shop": "mtr"
+        },
+        {
+          "customer": "what other kinds of idli do you have",
+          "answer": "I found one matching item on the menu.\nMorning · 6:30 AM – 11:00 AM\nRice Idli",
+          "ok": true,
+          "shop": "mtr"
+        },
+        {
+          "customer": "what kind of chutney do I get with Rave idli",
+          "answer": "The published menu doesn’t specify the kind of chutney for Rave Idli. You can ask the restaurant at +91 98868 94128.",
+          "ok": true,
+          "shop": "mtr"
+        }
+      ]
+    },
+    "earth": {
+      "count": 2,
+      "passed": 2,
+      "results": [
+        {
+          "shop": "earth",
+          "customer": "How much is the Peach Blossom kurta?",
+          "answer": "Peach Blossom Sanganeri Hand Block Printed Cotton Straight Kurta · INR 1899 · S, M, L, XL, 2XL, 3XL\nKey Features",
+          "kinds": [
+            "speech act",
+            "scope",
+            "conversation kind",
+            "meaning",
+            "meaning",
+            "references",
+            "references",
+            "references",
+            "references",
+            "references",
+            "fields",
+            "fields",
+            "answer coverage"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "earth",
+          "customer": "What is the carbon footprint of the Peach Blossom kurta?",
+          "answer": "I don’t have enough information to answer that question.",
+          "kinds": [
+            "speech act",
+            "scope",
+            "conversation kind",
+            "meaning",
+            "meaning",
+            "references",
+            "references",
+            "references",
+            "references",
+            "references",
+            "fields",
+            "fields",
+            "answer coverage"
+          ],
+          "ok": true
+        }
+      ]
+    },
+    "hotel": {
+      "count": 2,
+      "passed": 2,
+      "results": [
+        {
+          "shop": "hotel",
+          "customer": "Which extras do you have?",
+          "answer": "Airport Pickup · INR 1,500 per booking × 1\nBonfire Dinner · INR 950.50 per item × 1\nPrivate Boat Day · INR 12,000 per booking × 1\nGuided Forest Walk · INR 400 per adult × 1",
+          "kinds": [
+            "speech act",
+            "scope",
+            "conversation kind",
+            "inquiry subject",
+            "inquiry fields",
+            "inquiry names",
+            "answer coverage"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "hotel",
+          "customer": "What colour are the walls of the cottage?",
+          "answer": "I don’t have enough information to answer that question.",
+          "kinds": [
+            "speech act",
+            "scope",
+            "conversation kind",
+            "inquiry subject",
+            "inquiry membership",
+            "answer coverage"
+          ],
+          "ok": true
+        }
+      ]
+    },
+    "mtr": {
+      "count": 2,
+      "passed": 2,
+      "results": [
+        {
+          "shop": "mtr",
+          "customer": "Which days do you have halwa?",
+          "answer": "The published menu lists Halwa (Wednesday, Saturday)\nSweets & Beverages · Available during Morning and Evening service. Select items also available during Meals.",
+          "kinds": [
+            "speech act",
+            "scope",
+            "inquiry subject",
+            "offering requirements",
+            "inquiry facets",
+            "inquiry fields",
+            "inquiry fields",
+            "inquiry fields",
+            "answer coverage"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "customer": "How many calories are in Rave Idli?",
+          "answer": "The published menu doesn’t specify the calories for Rave Idli. You can ask the restaurant at +91 98868 94128.",
+          "kinds": [
+            "speech act",
+            "scope",
+            "inquiry subject",
+            "inquiry facets",
+            "inquiry fields",
+            "inquiry fields",
+            "inquiry fields",
+            "answer coverage",
+            "missing information"
+          ],
+          "ok": true
+        }
+      ]
+    },
+    "parcels": {
+      "count": 2,
+      "passed": 2,
+      "results": [
+        {
+          "shop": "parcels",
+          "customer": "Where is order NEE-4201?",
+          "answer": "Order NEE-4201 • In Transit at Demo_Solapur_Hub (Maharashtra) on 2026-12-21 at 10:15 PM. No delivery estimate is listed.",
+          "kinds": [
+            "speech act",
+            "scope",
+            "inquiry membership",
+            "inquiry subject",
+            "answer coverage"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "parcels",
+          "customer": "What colour is the van carrying NEE-4201?",
+          "answer": "I don’t have enough information to answer that question.",
+          "kinds": [
+            "speech act",
+            "scope",
+            "inquiry membership",
+            "inquiry subject",
+            "answer coverage"
+          ],
+          "ok": true
+        }
+      ]
+    },
+    "spa": {
+      "count": 2,
+      "passed": 2,
+      "results": [
+        {
+          "shop": "spa",
+          "customer": "When do you open?",
+          "answer": "Opening hours are 10:00 AM to 8:00 PM.",
+          "kinds": [
+            "speech act",
+            "scope",
+            "conversation kind",
+            "inquiry subject",
+            "answer coverage"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "customer": "Which brand of shampoo comes with the men's haircut?",
+          "answer": "I don’t have enough information to answer that question.",
+          "kinds": [
+            "speech act",
+            "scope",
+            "conversation kind",
+            "inquiry subject",
+            "inquiry names",
+            "inquiry subject",
+            "inquiry subject",
+            "answer coverage"
+          ],
+          "ok": true
+        }
+      ]
+    },
+    "switches": {
+      "count": 9,
+      "passed": 9,
+      "results": [
+        {
+          "shop": "mtr",
+          "question": "can I get oat milk filter coffee?",
+          "answer": "I can’t confirm “oat milk” for Filter Coffee from the published menu. You can ask the restaurant at +91 98868 94128.",
+          "selection": [],
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "question": "do you have ginger tea?",
+          "answer": "I can’t confirm “ginger tea” from the published menu. You can ask the restaurant at +91 98868 94128.",
+          "selection": [],
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "question": "One filter coffee.",
+          "answer": "Personal list for you • 1 × Filter Coffee.\nIs that everything?",
+          "selection": [
+            [
+              "restaurant.meal-line",
+              {
+                "quantity": 1,
+                "dish": "Filter Coffee"
+              },
+              "self",
+              "Personal list for you • 1 × Filter Coffee."
+            ]
+          ],
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "question": "do you have ginger tea?",
+          "answer": "I can’t confirm “ginger tea” from the published menu. You can ask the restaurant at +91 98868 94128.",
+          "selection": [
+            [
+              "restaurant.meal-line",
+              {
+                "quantity": 1,
+                "dish": "Filter Coffee"
+              },
+              "self",
+              "Personal list for you • 1 × Filter Coffee."
+            ]
+          ],
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "question": "can I get oat milk filter coffee?",
+          "answer": "I can’t confirm “oat milk” for Filter Coffee from the published menu. You can ask the restaurant at +91 98868 94128.",
+          "selection": [],
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "question": "What about soy milk?",
+          "answer": "I can’t confirm “soy milk” for Filter Coffee from the published menu. You can ask the restaurant at +91 98868 94128.",
+          "selection": [],
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "question": "do you have ginger tea?",
+          "answer": "I can’t confirm “ginger tea” from the published menu. You can ask the restaurant at +91 98868 94128.",
+          "selection": [],
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "question": "I want a facial on Tuesday at 11.",
+          "answer": "You • Classic Facial, Tue 5 Jan at 11:00 AM, Rs 2124.\nIs that everything?",
+          "selection": [
+            [
+              "zenoti.book.appointment",
+              {
+                "service_code": "SKIN-01",
+                "date": "2027-01-05",
+                "time": "11:00"
+              },
+              "self",
+              "You • Classic Facial, Tue 5 Jan at 11:00 AM, Rs 2124."
+            ]
+          ],
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "question": "How much is a men's haircut?",
+          "answer": "1 × Men's Haircut · Rs 590 · 30 minutes each\nTotal Rs 590",
+          "selection": [
+            [
+              "zenoti.book.appointment",
+              {
+                "service_code": "SKIN-01",
+                "date": "2027-01-05",
+                "time": "11:00"
+              },
+              "self",
+              "You • Classic Facial, Tue 5 Jan at 11:00 AM, Rs 2124."
+            ]
+          ],
+          "ok": true
+        }
+      ]
+    },
+    "variants": {
+      "count": 20,
+      "passed": 20,
+      "results": [
+        {
+          "shop": "mtr",
+          "conversation": 1,
+          "customer": "can I get oat milk filter coffee?",
+          "answer": "I can’t confirm “oat milk” for Filter Coffee from the published menu. You can ask the restaurant at +91 98868 94128.",
+          "expected": "held",
+          "terms": [],
+          "clarification": {
+            "kind": "variant"
+          },
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "conversation": 1,
+          "customer": "Yes",
+          "answer": "Which version would you like instead? Please specify the option you want.",
+          "expected": "held",
+          "terms": [],
+          "clarification": {
+            "kind": "variant"
+          },
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "conversation": 1,
+          "customer": "Regular filter coffee then, please.",
+          "answer": "Personal list for you • 1 × Filter Coffee.\nIs that everything?",
+          "expected": "proposal",
+          "terms": [
+            "Personal list for you • 1 × Filter Coffee."
+          ],
+          "clarification": null,
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "conversation": 1,
+          "customer": "Yes, that's all.",
+          "answer": "Personal list for you • 1 × Filter Coffee.\nReview and confirm using the link.",
+          "expected": "link",
+          "terms": [
+            "Personal list for you • 1 × Filter Coffee."
+          ],
+          "clarification": null,
+          "hasLink": true,
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "conversation": 2,
+          "customer": "One tea.",
+          "answer": "Personal list for you • 1 × Tea.\nIs that everything?",
+          "expected": "proposal",
+          "terms": [
+            "Personal list for you • 1 × Tea."
+          ],
+          "clarification": null,
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "conversation": 2,
+          "customer": "Can I get oat milk filter coffee?",
+          "answer": "I can’t confirm “oat milk” for Filter Coffee from the published menu. You can ask the restaurant at +91 98868 94128. I’ve left your selection unchanged.",
+          "expected": "held",
+          "terms": [
+            "Personal list for you • 1 × Tea."
+          ],
+          "clarification": {
+            "kind": "variant"
+          },
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "conversation": 2,
+          "customer": "How about soy milk?",
+          "answer": "I can’t confirm “soy milk” for Filter Coffee from the published menu. You can ask the restaurant at +91 98868 94128.",
+          "expected": "held",
+          "terms": [
+            "Personal list for you • 1 × Tea."
+          ],
+          "clarification": {
+            "kind": "variant"
+          },
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "conversation": 2,
+          "customer": "Yes",
+          "answer": "Which version would you like instead? Please specify the option you want.",
+          "expected": "held",
+          "terms": [
+            "Personal list for you • 1 × Tea."
+          ],
+          "clarification": {
+            "kind": "variant"
+          },
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "conversation": 2,
+          "customer": "Keep just the tea, please.",
+          "answer": "Your selection is unchanged.\nPersonal list for you • 1 × Tea.\nIs that everything?",
+          "expected": "proposal",
+          "terms": [
+            "Personal list for you • 1 × Tea."
+          ],
+          "clarification": null,
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "conversation": 2,
+          "customer": "That's all.",
+          "answer": "Personal list for you • 1 × Tea.\nReview and confirm using the link.",
+          "expected": "link",
+          "terms": [
+            "Personal list for you • 1 × Tea."
+          ],
+          "clarification": null,
+          "hasLink": true,
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "conversation": 3,
+          "customer": "One filter coffee without sugar please.",
+          "answer": "I can’t confirm “without sugar” for Filter Coffee from the published menu. You can ask the restaurant at +91 98868 94128.",
+          "expected": "held",
+          "terms": [],
+          "clarification": {
+            "kind": "variant"
+          },
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "conversation": 4,
+          "customer": "Two plain dosas please.",
+          "answer": "Personal list for you • 2 × Plain Dose.\nIs that everything?",
+          "expected": "proposal",
+          "terms": [
+            "Personal list for you • 2 × Plain Dose."
+          ],
+          "clarification": null,
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "conversation": 5,
+          "customer": "Can I get a rice idli with chutney?",
+          "answer": "Rice Idli — Rice and lentils, with sambhar and chutney on the side.\nThe menu description may be incomplete. Please check with the restaurant if you need to avoid an ingredient.",
+          "expected": "inquiry",
+          "terms": [],
+          "clarification": null,
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "mtr",
+          "conversation": 6,
+          "customer": "A masala dosa without ghee, please.",
+          "answer": "I can’t confirm “without ghee” for Masala Dose from the published menu. You can ask the restaurant at +91 98868 94128.",
+          "expected": "held",
+          "terms": [],
+          "clarification": {
+            "kind": "variant"
+          },
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "conversation": 7,
+          "customer": "I'd like a men's haircut on Friday at 3 with a hot towel wrap included.",
+          "answer": "I can’t confirm “hot towel wrap” for Men's Haircut from the available information.",
+          "expected": "held",
+          "terms": [],
+          "clarification": {
+            "kind": "variant"
+          },
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "conversation": 8,
+          "customer": "Book a massage at 4 on Wednesday.",
+          "answer": "You • Head Massage, Wed 6 Jan at 4:00 PM, Rs 826.\nIs that everything?",
+          "expected": "proposal",
+          "terms": [
+            "You • Head Massage, Wed 6 Jan at 4:00 PM, Rs 826."
+          ],
+          "clarification": null,
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "spa",
+          "conversation": 8,
+          "customer": "Could you include hot stones with it?",
+          "answer": "I can’t confirm “hot stones” for Head Massage from the available information. I’ve left your selection unchanged.",
+          "expected": "held",
+          "terms": [
+            "You • Head Massage, Wed 6 Jan at 4:00 PM, Rs 826."
+          ],
+          "clarification": {
+            "kind": "variant"
+          },
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "earth",
+          "conversation": 9,
+          "customer": "One Peach Blossom kurta with custom gold buttons in size L, please.",
+          "answer": "I can’t confirm “custom gold buttons” for Peach Blossom Sanganeri Hand Block Printed Cotton Straight Kurta from the available information.",
+          "expected": "held",
+          "terms": [],
+          "clarification": {
+            "kind": "variant"
+          },
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "birds",
+          "conversation": 10,
+          "customer": "Can I have the Women's Tree Runner in Jet Black with extra arch support?",
+          "answer": "I can’t confirm “extra arch support” for Women's Tree Runner - Jet Black (Black Sole) from the available information.",
+          "expected": "held",
+          "terms": [],
+          "clarification": {
+            "kind": "variant"
+          },
+          "hasLink": false,
+          "ok": true
+        },
+        {
+          "shop": "yoga",
+          "conversation": 11,
+          "customer": "I'd like to book Saturday morning Yin Yoga as a private one-on-one session.",
+          "answer": "I can’t confirm “private one-on-one session” for Yin Yoga from the available information.",
+          "expected": "held",
+          "terms": [],
+          "clarification": {
+            "kind": "variant"
+          },
+          "hasLink": false,
+          "ok": true
+        }
+      ]
+    },
+    "yoga": {
+      "count": 2,
+      "passed": 2,
+      "results": [
+        {
+          "shop": "yoga",
+          "customer": "What classes do you have this weekend?",
+          "answer": "Yin Yoga with Leela · Sat 26 Dec at 7:00 AM to 8:00 AM · 5 online places available · 1 visit\nPranayama Basics with Kiran · Sat 26 Dec at 8:00 AM to 8:45 AM · 16 online places available · Free\nYin Yoga with Leela · Sat 26 Dec at 6:00 PM to 7:00 PM · 6 online places available · 1 visit\nHatha Flow with Kiran · Sun 27 Dec at 7:00 AM to 8:00 AM · 1 online place available · 1 visit\nYin Yoga with Leela · Sun 27 Dec at 6:00 PM to 7:00 PM · Online places taken. Ask the studio about in-person places · 1 visit",
+          "kinds": [
+            "speech act",
+            "scope",
+            "conversation kind",
+            "inquiry subject",
+            "inquiry calendar",
+            "inquiry filters",
+            "inquiry fields",
+            "answer coverage"
+          ],
+          "ok": true
+        },
+        {
+          "shop": "yoga",
+          "customer": "How many calories will I burn in Hatha yoga?",
+          "answer": "I don’t have enough information to answer that question.",
+          "kinds": [
+            "speech act",
+            "scope",
+            "conversation kind",
+            "inquiry subject",
+            "inquiry calendar",
+            "inquiry filters",
+            "inquiry fields",
+            "answer coverage"
+          ],
+          "ok": true
+        }
+      ]
+    }
+  }
+}
