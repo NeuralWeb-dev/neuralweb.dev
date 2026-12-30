@@ -158,7 +158,6 @@ function overview(snapshot){
   add(accuracy,'small',n?fmt(r.correct)+' correct':['web','parallel','advanced'].includes(key)&&!snapshot.scorecard.all[key]?.n?(snapshot['http-'+key]?.phase||'Queued'):'No scores')
   add(accuracy,'small',fmt(n)+' / 2,000 scored')
   if(r.interrupted) add(accuracy,'small',fmt(r.interrupted)+' interrupted')
-  if(key==='web' && n && r.openrouterTrials!=null) add(accuracy,'small',fmt(n-r.openrouterTrials)+' Nebius · '+fmt(r.openrouterTrials)+' OpenRouter')
   add(rows[1],'td',n?r.medianSeconds.toFixed(1)+' s':'—')
   const money=value=>n && Number.isFinite(value)?'$'+value.toFixed(4):'—'
   add(rows[2],'td',money(r.gpuCost))
