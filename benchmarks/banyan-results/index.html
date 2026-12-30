@@ -69,7 +69,8 @@ b{font-weight:600}
 <details><summary>How these numbers are calculated</summary>
 <p>Accuracy counts fully correct answers. Each column uses measured trials, including misses and timeouts. We reviewed answers the automatic grader could not parse against the original answer keys. Every comparison uses the same 2,000 questions.</p>
 <p>Latency includes tool calls. The Exa column combines Qwen4 trials on Nebius and OpenRouter. OpenRouter reports a total that includes search. We allocate <a href="https://openrouter.ai/tool/web-search/">$0.007 per Exa search</a> to search, including cache hits for comparison. For OpenRouter we subtract this amount from the reported total to calculate inference. <a href="https://docs.parallel.ai/search/modes">Parallel search rates</a> are $0.001 for Fast and $0.005 for Advanced. Nebius trials estimate GPU cost from mean trial time at $2 per GPU-hour shared by 32 trials, plus recorded ARD fees where applicable. Provider differences can affect latency and cost. Totals use unrounded amounts and exclude setup, idle time, separate retry trials and storage.</p>
-<p>ARD uses the original catalog. The HTTP runs let the model recover from blocked publisher requests. The original ARD run stopped on some HTTP errors. We reran only the 58 interrupted ARD trials with Python, returning HTTP and DNS errors to the model so it could keep trying. Each score uses the completed attempt.</p>
+<p>We reran 1,293 ARD questions because a reference table, a returned table or shared access instructions changed. The remaining 707 scores and timings come from the previous run. The reruns let Qwen see HTTP and DNS errors and try again. We kept the original prompts, answer keys and scoring rules. We checked answers the grader could not parse by hand.</p>
+<p>We used earlier misses to improve the catalog. This comparison includes the effect of retrying questions and recovering from HTTP errors, so it cannot isolate the effect of the catalog edits.</p>
 <p>We selected these questions using Qwen4 outcomes. The scores describe this challenge set and cannot estimate general accuracy.</p>
 <p>From 3,063 questions we removed 1,063 that both methods answered correctly, prioritizing frequent wording patterns and short runs. We kept the 1,745 fully scored pairs and set aside 255 interruptions or unresolved grades. Each replacement is a new question where at least one method missed and both trials received a grade. We prioritized patterns with ARD misses and limited new ARD-only wins to 76, which kept the original ARD score without Python at or below 63%. Questions missed by both methods count toward the set.</p>
 <p>Scores count fully correct answers out of 2,000. Partial answers, incorrect answers and missing answers count as misses. Every method shown has a grade for all 2,000 questions.</p>
@@ -165,11 +166,11 @@ function overview(snapshot){
   if(['web','parallel','advanced'].includes(key) && n && r.searchCount!=null) add(search,'small',fmt(r.searchCount)+' searches · '+(r.searchCount/n).toFixed(2)+' per question')
   add(rows[4],'td',money(r.cost)).style.fontWeight='700'
  }
- el('scopeNote').textContent=snapshot.date+' · All six methods completed the same 2,000 questions.'
+ el('scopeNote').textContent=snapshot.date+' · ARD reran 1,293 questions and retained 707 earlier results. All six methods use the same 2,000 questions.'
  el('overview').hidden=false
 }
 async function init(){
- const [catalog,snapshot]=await Promise.all(['results.json','http.json'].map(async file=>(await fetch(file,{cache:'no-cache'})).json()))
+ const [catalog,snapshot]=await Promise.all(['results.json','http.json'].map(async file=>(await fetch(file+'?release=6b051939e',{cache:'no-cache'})).json()))
  visibleRows=questionRows(catalog,snapshot)
  overview(snapshot)
  el('app').hidden=false
