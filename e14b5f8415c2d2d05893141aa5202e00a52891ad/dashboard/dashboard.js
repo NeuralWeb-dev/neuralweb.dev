@@ -6,7 +6,6 @@ async function read(file){
 }
 async function start(){
 const [D,L]=await Promise.all([read('results.json'), read('live-checks.json')]);
-const P={"total": 50, "passed": 49, "added": 60, "answered": 60, "branches": 18, "branchPass": 18};
 if(!L.revision.startsWith(D.revisions[1]))throw new Error('Version mismatch');
 
 const $=id=>document.getElementById(id),S=D.summary,R=D.rows;
@@ -41,7 +40,6 @@ function table(){
 function home(){
  $('page').innerHTML='<div class="kicker">Flat state machine · '+esc(D.model)+' · '+D.revisions.join(' → ')+'</div><h1>Conversation benchmark</h1><p class="sub">Both versions ran the same '+n(S.n)+' conversations. Each script counts once.</p>'+
  '<div class="stats">'+metric('Passed',pct(S.new,S.n),n(S.new)+' of '+n(S.n)+' passed','hero')+metric('Flagged',S.n-S.new,(S.n-S.final_new)+' flagged at the end','bad')+metric('Change',S.gained+' fixed',S.lost+' new errors')+metric('Cost per chat',amount(avg('cost')),'Mean in Indian paise')+metric('Latency per chat',secs(avg('seconds')),'Mean response time per chat')+'</div>'+
- related()+
  '<section class="card"><div class="row"><h2>Accuracy by test set</h2><small>Click a row to see its conversations</small></div><div class="graph">'+
  D.groups.map(g=>'<button class="bar" data-track="'+g.track+'" title="'+pct(g.new,g.n)+'"><span class="cat">'+esc(g.label)+'</span><span class="track"><i style="width:'+pct(g.new,g.n)+'"></i></span><b>'+g.new+'/'+g.n+'</b></button>').join('')+'</div></section>'+
  '<details class="card method"><summary>What counts as an error?</summary>'+
@@ -90,13 +88,6 @@ function mix(key){
  let value=0;
  for(const ch of key) value=Math.imul(value ^ ch.charCodeAt(0), 0x9e3779b1);
  return value>>>0;
-}
-function related(){
- const link=(url,title,score,info)=>'<a class="related" href="'+url+'"><span>'+title+' <b aria-hidden="true">↗</b></span><strong>'+score+'</strong><small>'+info+'</small></a>';
- return '<div class="row extras"><h2>Additional tests</h2><small>These results are separate from the '+n(S.n)+' conversations.</small></div><div class="suite-links">'+
- link('../topics/','Unexpected questions',P.passed+' / '+P.total+' chats',P.answered+' of '+P.added+' inserted questions passed their answer checks.')+
- link('#live','Live checks',L.totals.passed+' / '+L.totals.tested+' replies','Checks on Cloud Run across '+new Set(liveRows.map(t=>t.shop)).size+' businesses and branches.')+
- link('../topics/#branches','MTR branches',P.branchPass+' / '+P.branches+' replies','Indiranagar and Lalbagh Road, included in the live checks.')+'</div>';
 }
 const groupNames={branches:'MTR branches',variants:'Requested changes',switches:'Topic changes',chains:'Follow-up questions',additional:'Combined requests',conversation:'Menu conversation',inquiries:'Individual questions'};
 const liveRows=Object.entries(L.groups).flatMap(([key,group])=>group.results.map((v,i)=>({
