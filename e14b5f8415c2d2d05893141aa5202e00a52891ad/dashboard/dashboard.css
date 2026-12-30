@@ -124,3 +124,19 @@ nav a:hover{text-decoration:underline}
  .kicker{letter-spacing:.75px}
 }
 @media(max-width:355px){.brand span{display:none}}
+.stats{grid-template-columns:1.05fr 1.3fr 1.15fr 1fr 1fr}
+.metric{min-width:0}
+button.metric{display:block;text-align:left;font:inherit;border:0;border-right:1px solid var(--line);border-radius:0}
+button.metric:hover,button.metric:focus-visible{background:var(--peach)}
+button.metric:focus-visible{outline-offset:-3px}
+button.metric:hover .label{text-decoration:underline;text-underline-offset:3px}
+#hint{font-size:14px}
+#list{margin-bottom:0}
+#list .tools{margin:6px 0}
+.reason{color:var(--red)}
+.pill{white-space:normal}
+td:nth-child(3),td:nth-child(4){max-width:160px}
+@media(max-width:1050px){.stats{grid-template-columns:repeat(3,1fr)}.metric{border-bottom:1px solid var(--line)}}
+@media(max-width:790px){td:nth-child(3),td:nth-child(4){max-width:47%}.metric{padding:12px}}
+@media(max-width:550px){.stats{grid-template-columns:1fr 1fr}.metric strong{font-size:22px}.metric.hero strong{font-size:31px}.metric .label{font-size:10px;letter-spacing:1px}#list .tools{gap:6px}}
+.reason{font-size:13px;line-height:1.5;max-width:70ch}
