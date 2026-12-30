@@ -65,7 +65,6 @@ b{font-weight:600}
 <div class="scroll" tabindex="0" role="region" aria-label="Six methods compared">
 <table><thead><tr><th scope="col">Method</th><th scope="col">HTTP<br>(no Python)</th><th scope="col">HTTP</th><th scope="col">Exa</th><th scope="col">Parallel Fast</th><th scope="col">Parallel Advanced</th><th scope="col">ARD</th></tr></thead>
 <tbody><tr id="accuracyRow"><th scope="row">Accuracy</th></tr><tr id="latencyRow"><th scope="row">Median latency</th></tr><tr id="gpuRow"><th scope="row">Inference per question</th></tr><tr id="searchRow"><th scope="row">Search per question</th></tr><tr id="costRow"><th scope="row">Est. total per question</th></tr></tbody></table></div>
-<small id="scopeNote" aria-live="polite"></small>
 <details><summary>How these numbers are calculated</summary>
 <p>Accuracy counts fully correct answers. Each column uses measured trials, including misses and timeouts. We reviewed answers the automatic grader could not parse against the original answer keys. Every comparison uses the same 2,000 questions.</p>
 <p>Latency includes tool calls. The Exa column combines Qwen4 trials on Nebius and OpenRouter. OpenRouter reports a total that includes search. We allocate <a href="https://openrouter.ai/tool/web-search/">$0.007 per Exa search</a> to search, including cache hits for comparison. For OpenRouter we subtract this amount from the reported total to calculate inference. <a href="https://docs.parallel.ai/search/modes">Parallel search rates</a> are $0.001 for Fast and $0.005 for Advanced. Nebius trials estimate GPU cost from mean trial time at $2 per GPU-hour shared by 32 trials, plus recorded ARD fees where applicable. Provider differences can affect latency and cost. Totals use unrounded amounts and exclude setup, idle time, separate retry trials and storage.</p>
@@ -165,7 +164,6 @@ function overview(snapshot){
   if(['web','parallel','advanced'].includes(key) && n && r.searchCount!=null) add(search,'small',fmt(r.searchCount)+' searches · '+(r.searchCount/n).toFixed(2)+' per question')
   add(rows[4],'td',money(r.cost)).style.fontWeight='700'
  }
- el('scopeNote').textContent=snapshot.date+' · ARD reran 1,293 questions and retained 707 earlier results. All six methods use the same 2,000 questions.'
  el('overview').hidden=false
 }
 async function init(){
