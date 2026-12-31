@@ -5,16 +5,11 @@ async function read(file){
   return response.json();
 }
 async function start(){
-const [D,L]=await Promise.all([read('results.json?v=34ffbdf658ff'), read('live-checks.json')]);
-if(!L.revision.startsWith(D.revision))throw new Error('Inconsistent data');
-
+const D=await read('results.json?v=179eb6cb4d6d');
 const $=id=>document.getElementById(id),S=D.summary,R=D.rows;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pct=(n,d)=>(100*n/d).toFixed(1)+'%';
+const pct=(n,d)=>(100*n/d).toFixed(2).replace(/0$/,'')+'%';
 const n=x=>x.toLocaleString('en-IN');
-
-const names={'mtr-indiranagar':'MTR · Indiranagar',spa:'Lotus Salon',yoga:'Banyan Yoga',mtr:'MTR · Lalbagh Road',earth:'Good Happy Earth',birds:'Allbirds',parcels:'Neela Threads',hotel:'Kabini Hotel'};
-const shop=r=>r.business||names[r.shop]||r.shop;
 const amount=c=>c.toFixed(2)+' p';
 const secs=c=>c.toFixed(2)+' s';
 function measures(values,average=true){
@@ -26,46 +21,63 @@ function measures(values,average=true){
   '<div class="measure"><span class="label">'+label+'</span><div><small>Cost</small><strong>'+amount(values.costPerTurn)+'</strong></div><div><small>Latency</small><strong>'+secs(values.secondsPerTurn)+'</strong></div></div>'+
   '<div class="measure"><span class="label">'+scope+'</span><div><small>Cost</small><strong>'+amount(cost)+'</strong></div><div><small>Latency</small><strong>'+secs(elapsed)+'</strong></div></div></div>';
 }
-function turnNumber(r,index){
- return r.dialogue[index-1]?.number||index;
-}
 function pill(r){
  const text=r.ok?(r.outcome==='recovered'?'Passed after follow-up':'Passed'):
     (r.final?'Earlier step failed':'Final check failed');
  return '<span class="pill '+(r.ok?'':r.final?'wait':'bad')+'">'+text+'</span>';
 }
 const metric=(key,a,b,c='')=>'<div class="metric '+c+'"><div class="label">'+key+'</div><strong>'+a+'</strong><small>'+b+'</small></div>';
-const defaults={tab:'all',conversationType:'',business:'',q:'',sort:'mixed'};
+const defaults={tab:'all',conversationType:'',business:'',scope:'',model:'',q:'',sort:'mixed',page:1};
 const filter={...defaults};
 const options=(map,current)=>Object.keys(map).map(k=>'<option value="'+esc(k)+'" '+(current===k?'selected':'')+'>'+esc(map[k])+'</option>').join('');
-const controls={all:'All',passed:'Passed',errors:'Failed a check',stock:'Catalog issues'};
-const matches=(r,t)=>t==='all'||t==='passed'&&r.result.ok||t==='errors'&&!r.result.ok||t==='stock'&&r.stock;
-const resultHints={
- all:'Open a conversation to see each reply’s cost in Indian paise and latency in seconds.',
- passed:'CCI met every requirement. A follow-up means the test supplied an extra reply, such as a confirmation.',
- errors:'Each conversation missed at least one requirement. Open it to see which message caused the failure.',
- stock:'The live catalog had unavailable sizes or more than one matching product. The original checks still count in the score.'
-};
+const controls={all:'All',passed:'Passed',errors:'Failed a check'};
+const matches=(r,k)=>k==='all'||(k==='passed'?r.result.ok:!r.result.ok);
+const pageSize=30;
+const fields=['business','conversationType','scope','model','sort','q'];
+function listHref(){
+ const query=new URLSearchParams(Object.entries(filter).filter(([k,v])=>v!==defaults[k]));
+ return '#cases'+(query.size?'?'+query.toString():'');
+}
+function parseFilters(params){
+ const query=new URLSearchParams(params);
+ Object.assign(filter,defaults);
+ for(const [k,choices] of Object.entries({business:D.byBusiness.map(g=>g.label),conversationType:D.byConversationType.map(g=>g.label),scope:D.scopes.map(g=>g.label),model:D.models.map(g=>g.name),sort:['mixed','id','cost','seconds','costPerTurn','secondsPerTurn','turns'],tab:Object.keys(controls)})){
+  if(choices.includes(query.get(k)))filter[k]=query.get(k);
+ }
+ filter.q=query.get('q')||'';
+ filter.page=Math.max(1,parseInt(query.get('page'),10)||1);
+}
+const search=new Map(R.map(r=>[r.key,[r.id,r.business,r.conversationType,...r.goals,...r.result.dialogue.flatMap(d=>[d.q,d.a])].join(' ').toLowerCase()]));
 let list=[];
-function table(){
- const filtered=R.filter(r=>(!filter.conversationType||filter.conversationType===r.conversationType)&&(!filter.business||filter.business===r.business)&&(!filter.q||[r.id,r.business,r.conversationType,...r.result.dialogue.flatMap(d=>[d.q,d.a])].join(' ').toLowerCase().includes(filter.q.toLowerCase())));
+function table(sync=true){
+ const filtered=R.filter(r=>['conversationType','business','scope'].every(k=>!filter[k]||r[k]===filter[k])&&
+   (!filter.model||r.result.models[filter.model])&&(!filter.q||search.get(r.key).includes(filter.q.toLowerCase().trim())));
  $('tabs').innerHTML=Object.keys(controls).map(k=>'<button data-tab="'+k+'" aria-pressed="'+(filter.tab===k)+'">'+controls[k]+' '+n(filtered.filter(r=>matches(r,k)).length)+'</button>').join('');
- $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{filter.tab=b.dataset.tab;table()});
- list=filtered.filter(r=>matches(r,filter.tab)).sort((a,b)=>filter.sort==='mixed'?mix(a.key)-mix(b.key):filter.sort==='id'?a.key.localeCompare(b.key):b.result[filter.sort]-a.result[filter.sort]);
- $('count').textContent=list.length===R.length?n(R.length):n(list.length)+' of '+n(R.length);
- $('hint').textContent=resultHints[filter.tab];
- $('clear').hidden=!(filter.q||filter.business||filter.conversationType||filter.tab!=='all');
- $('results').innerHTML=list.length?'<table><thead><tr><th rowspan="2">Conversation</th><th rowspan="2">Initial request</th><th rowspan="2">Result</th><th rowspan="2" class="num">Turns</th><th colspan="2" class="unit" scope="colgroup">Mean per turn</th><th colspan="2" class="unit" scope="colgroup">Conversation total</th></tr>'+
+ $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{filter.tab=b.dataset.tab;filter.page=1;table()});
+ list=filtered.filter(r=>matches(r,filter.tab)).sort((a,b)=>filter.sort==='mixed'?mix(a.key)-mix(b.key):filter.sort==='id'?a.id.localeCompare(b.id):b.result[filter.sort]-a.result[filter.sort]);
+ const pages=Math.max(1,Math.ceil(list.length/pageSize));
+ filter.page=Math.min(pages,Math.max(1,filter.page));
+ if(sync)history.replaceState(null,'',listHref());
+ const offset=(filter.page-1)*pageSize;
+ const rows=list.slice(offset,offset+pageSize);
+ $('count').textContent=n(list.length)+' of '+n(R.length);
+ const passed=list.filter(r=>r.result.ok).length;
+ $('hint').textContent=(list.length&&filter.tab==='all'?n(passed)+' passed ('+pct(passed,list.length)+'). '+n(list.length-passed)+' failed a check. ':'')+'Open a row to read the conversation and inspect individual model calls.';
+ $('clear').hidden=fields.every(k=>filter[k]===defaults[k])&&filter.tab==='all';
+ $('results').innerHTML=rows.length?'<table><thead><tr><th rowspan="2">Conversation</th><th rowspan="2">Request &amp; expected result</th><th rowspan="2">Result</th><th rowspan="2" class="num">Turns</th><th colspan="2" class="unit" scope="colgroup">Mean per turn</th><th colspan="2" class="unit" scope="colgroup">Conversation total</th></tr>'+
  '<tr><th class="num start">Cost</th><th class="num">Latency</th><th class="num start">Cost</th><th class="num">Latency</th></tr></thead><tbody>'+
- list.map(r=>{
-   const v=r.result;
-   const reason=r.review?'<small class="reason"><b>Turn '+turnNumber(v,r.review.turn)+'</b> · '+esc(r.review.note)+'</small>':'';
-   return '<tr><td><a href="#case/'+r.key+'">'+esc(r.id)+'</a><small>'+esc(shop(r))+' · '+esc(r.conversationType)+'</small></td><td>'+esc(v.dialogue.find(t=>t.q)?.q||'')+reason+'</td>'+
+ rows.map(r=>{
+   const v=r.result,w=v.why[0];
+   const reason=w?'<small class="reason"><b>'+(w.turn?'Turn '+w.turn:'Final check')+'</b> · '+esc(w.note)+'</small>':'';
+   const goals=r.goals.length?'<small>'+esc(r.goals.join(' · '))+'</small>':'';
+   return '<tr><td><a href="#case/'+r.key+'">'+esc(r.id)+'</a><small>'+esc(r.business)+' · '+esc(r.conversationType)+'</small></td><td>'+esc(v.dialogue[0].q)+goals+reason+'</td>'+
     '<td data-label="Result">'+pill(v)+'</td><td class="num" data-label="Turns">'+v.turns+'</td>'+
     '<td class="num start" data-label="Cost per turn">'+amount(v.costPerTurn)+'</td><td class="num" data-label="Latency per turn">'+secs(v.secondsPerTurn)+'</td>'+
     '<td class="num start" data-label="Total cost">'+amount(v.cost)+'</td><td class="num" data-label="Total latency">'+secs(v.seconds)+'</td></tr>';
  }).join('')+'</tbody></table>':'<div class="empty">No matching conversations.</div>';
  $('results').querySelectorAll('tbody tr').forEach(tr=>tr.onclick=e=>{if(!e.target.closest('a')&&!window.getSelection().toString())tr.querySelector('a').click()});
+ $('paging').innerHTML=pages===1?'':'<button id="prev" '+(filter.page===1?'disabled':'')+'>← Previous</button><span>Page '+filter.page+' of '+pages+'</span><button id="next" '+(filter.page===pages?'disabled':'')+'>Next →</button>';
+ if(pages>1)for(const k of ['prev','next'])$(k).onclick=()=>{filter.page+=k==='next'?1:-1;table();$('list').scrollIntoView()};
 }
 function accuracyCharts(businesses,types){
  function chart(title,key,groups){
@@ -86,27 +98,30 @@ function home(){
  const failed=R.filter(r=>!r.result.ok);
  const finalMisses=failed.filter(r=>!r.result.final).length;
  const earlierOnly=failed.length-finalMisses;
- $('page').innerHTML='<div class="kicker">CCI · '+esc(D.model)+'</div><h1>Conversation benchmark</h1>'+
- '<p class="sub">CCI handled '+n(S.turns)+' customer turns across '+n(S.n)+' conversations. A conversation passes if CCI meets every requirement. Cost is in Indian paise. Latency is in seconds.</p>'+
+ const select=(key,label,groups)=>'<select id="'+key+'" aria-label="'+label+'">'+options({'':label,...Object.fromEntries(groups.map(g=>[g.label,g.label]))},filter[key])+'</select>';
+ $('page').innerHTML='<div class="kicker">CCI · Regression results · 31 December 2026</div><h1>Conversation benchmark</h1>'+
+ '<p class="sub">CCI processed '+n(S.turns)+' customer messages across '+n(D.byBusiness.length)+' businesses. A conversation passes when it meets every tested requirement. Costs are in Indian paise (p).</p>'+
  '<div class="stats">'+metric('Passed',pct(S.passed,S.n),n(S.passed)+' of '+n(S.n)+' conversations','hero')+
  '<button id="show-errors" class="metric bad" aria-label="Show conversations that failed a check"><span class="label">Failed a check ↘</span><strong>'+n(failed.length)+'</strong><small>'+n(finalMisses)+' failed the final check.<br>'+n(earlierOnly)+' failed only an earlier step.</small></button>'+
  measures(S)+'</div>'+
  accuracyCharts(D.byBusiness,D.byConversationType)+
- '<details class="card method"><summary>How we scored the conversations</summary>'+
- '<p>The final check compares the outcome and any required answers with the test’s expectations. For example, choosing Saturday when the customer asked for Sunday fails that check. Some tests also check individual steps, such as whether a side question changed an order. If a later reply fixes the order, the final check can pass even though the earlier step failed.</p>'+
- '<p>Asking a follow-up is allowed. A pass means the conversation met the tested requirements. Some tests check specific wording, and a missed check can reflect a difference between the test and the live catalog. Open a conversation to read the replies and the reason for any failure.</p>'+
- '<p>One turn is a customer message and CCI’s reply. We add the charges for all model calls in that turn and measure how long CCI took to respond. Conversation totals add up all turns, excluding customer thinking time. We divide the totals by '+n(S.turns)+' for the per-turn averages and by '+n(S.n)+' for the per-conversation averages.</p>'+
- '<p>Each conversation counts once in each chart. We use the customer’s intended request to assign its type, even if CCI misunderstood it. The final request takes priority. Orders and bookings for different recipients count under multiple people. Several selections for one recipient count under multiple items or visits. Two copies of the same item count as one selection.</p>'+
- '<p>For the remaining requests, edits, cancellations and declined proposals count as changes. Waitlists, opening hours and unavailable requests share a category. Other requests for information count under questions and searches. A question during a purchase or booking stays with that order or booking.</p>'+
- '<p>Live product information differed from the test’s expectations in '+R.filter(r=>r.stock).length+' cases. They remain in the score. We ran '+n(R.filter(r=>r.result.total>1).length)+' conversations three times and used the majority result. '+S.unstable+' cases varied across repeats.</p>'+
- '<p>The '+n(S.attempts)+' runs used live model calls. We averaged repeated measurements for each turn before adding them up, so each script counts once. We converted model charges at '+n(D.paisePerUSD)+' paise per US dollar. Latency includes the effects of concurrent requests. Product prices in the conversations keep the shop’s original currency.</p>'+
- '<p>CCI used live shopping catalogs and MTR’s published menu. Other providers used simulated data. No live transactions were approved.</p></details>'+
- '<div class="row section" id="list"><h2>Conversations <small id="count" aria-live="polite"></small></h2><div id="tabs" class="tools"></div></div><p id="hint" class="sub" aria-live="polite"></p><div class="tools">'+
- '<input aria-label="Search" id="q" value="'+esc(filter.q)+'" placeholder="Search text or ID"><select id="business" aria-label="Business">'+options({'':'All businesses',...Object.fromEntries(D.byBusiness.map(g=>[g.label,g.label]))},filter.business)+'</select><select id="conversationType" aria-label="Conversation type">'+options({'':'All conversation types',...Object.fromEntries(D.byConversationType.map(g=>[g.label,g.label]))},filter.conversationType)+'</select><select id="sort" aria-label="Sort">'+options({mixed:'Mixed order',id:'By ID',cost:'Highest total cost',seconds:'Highest total latency',costPerTurn:'Highest cost per turn',secondsPerTurn:'Highest latency per turn',turns:'Most turns'},filter.sort)+'</select><button id="clear" hidden>Clear filters</button></div><div class="tablebox" id="results"></div>';
- ['business','conversationType','sort','q'].forEach(k=>$(k).oninput=e=>{filter[k]=e.target.value;table()});
+ '<div class="routing"><div><span class="label">Models used</span><small>'+n(S.calls)+' calls across all conversations</small></div>'+
+ D.models.map(m=>'<button data-model="'+m.name+'"><b>'+m.name+' ↘</b><small>'+n(m.chats)+' conversations · '+n(m.calls)+' calls</small></button>').join('')+'</div>'+
+ '<details class="card method"><summary>How to read these results</summary>'+
+ '<p>These are scripted regression tests used during development. Some scripts share a starting point and then take different paths. Accuracy here measures performance on these scripts. A new, independently written test set would be needed to estimate performance on unfamiliar requests.</p>'+
+ '<p>The final check compares CCI’s outcome and any required answers with the expected result. Some tests also check individual steps, such as whether a side question changed the order. A correct final result can still fail an earlier check. Each conversation counts once, including those that needed a follow-up. A follow-up means the test supplied an extra customer reply.</p>'+
+ '<p>Checks can depend on wording or on what was available in the catalog. A failed check warrants a look at the transcript. Where the test identifies a specific step, the transcript marks that turn. Otherwise the discrepancy appears under the final check.</p>'+
+ '<p>Each chart groups conversations by the intended request. Orders for different recipients count under multiple people. Several selections for one recipient count under multiple items or visits. A question during a booking stays with that booking.</p>'+
+ '<p>Liquid D1.3 Ultra made the primary decisions. Jev provided a second opinion on uncertain decisions. DeepSeek Flash handled complex revisions. A single conversation can use several models. Select a model to see the conversations it handled.</p>'+
+ '<p>One turn is a customer message and CCI’s reply. Costs include the model calls in scored turns at '+n(D.paisePerUSD)+' paise per US dollar. Latency measures elapsed response time under concurrent benchmark load, including retries. The run recorded '+n(D.retriesByStatus[429]||0)+' retries after rate limits. Individual chat response times can differ. A conversation total sums its turns and excludes customer thinking time. Product prices keep the original currency.</p>'+
+ '<p>Tests used live model calls, shop catalogs and MTR’s published menu. Other business systems used simulated data. No live transactions were approved. CCI build '+esc(D.revision)+'.</p></details>'+
+ '<div class="row section" id="list"><h2>Conversations <small id="count" aria-live="polite"></small></h2><div id="tabs" class="tools"></div></div><p id="hint" class="sub" aria-live="polite"></p><div class="tools filters">'+
+ '<input aria-label="Search" id="q" value="'+esc(filter.q)+'" placeholder="Search text or ID">'+select('business','All businesses',D.byBusiness)+select('conversationType','All conversation types',D.byConversationType)+select('scope','All scenarios',D.scopes)+select('model','All models',D.models.map(m=>({label:m.name})))+
+ '<select id="sort" aria-label="Sort">'+options({mixed:'Mixed order',id:'By ID',cost:'Highest total cost',seconds:'Highest total latency',costPerTurn:'Highest cost per turn',secondsPerTurn:'Highest latency per turn',turns:'Most turns'},filter.sort)+'</select><button id="clear" hidden>Clear filters</button></div><div class="tablebox" id="results"></div><div id="paging"></div>';
+ fields.forEach(k=>$(k).oninput=e=>{filter[k]=e.target.value;filter.page=1;table()});
  function showCases(selection){
   Object.assign(filter,defaults,selection);
-  for(const k of ['business','conversationType','sort','q'])$(k).value=filter[k];
+  for(const k of fields)$(k).value=filter[k];
   table();
   $('list').scrollIntoView();
   document.querySelector('#tabs button[aria-pressed=true]').focus({preventScroll:true});
@@ -114,90 +129,70 @@ function home(){
  $('clear').onclick=()=>showCases({});
  $('show-errors').onclick=()=>showCases({tab:'errors'});
  document.querySelectorAll('button.score-row').forEach(b=>b.onclick=()=>showCases({[b.dataset.axis]:b.dataset.value}));
- table();
+ document.querySelectorAll('button[data-model]').forEach(b=>b.onclick=()=>showCases({model:b.dataset.model}));
+ table(false);
 }
-function notes(a){
- if(!a.length)return '';
- return '<details><summary>Benchmark details</summary>'+a.map(t=>'<p>'+esc(typeof t==='string'?t:JSON.stringify(t))+'</p>').join('')+'</details>';
+function callDetails(t){
+ if(!t.calls.length)return '';
+ const types=[...new Set(t.calls.map(c=>c[0]))];
+ return '<details class="calls"><summary>'+t.calls.length+' model '+(t.calls.length===1?'call':'calls')+' · '+types.join(' / ')+'</summary>'+
+ (t.checks.length?'<p>Jev second opinion · '+t.checks.join(' · ')+'</p>':'')+
+ t.calls.map(([model,task,cost,ms])=>'<div class="callrow"><b>'+esc(model)+'</b><span>'+esc(task)+'</span><span>'+cost.toFixed(4)+' p</span><span>'+n(ms)+' ms</span></div>').join('')+'</details>';
 }
-function thread(r,review){
+function thread(r){
  const counts=r.turns+(r.turns===1?' turn':' turns')+' · '+n(r.calls)+' model calls';
- const head='<article class="thread card"><div><div class="row"><h2>Conversation</h2>'+pill(r)+'</div><div class="sub">'+counts+(r.total>1?' · Cost and latency averaged across '+r.total+' runs':'')+'</div>'+measures(r,false)+'</div>';
- const topics=r.dialogue.map((t,i)=>{
-   const flags=r.why.filter(w=>w.turn===i+1);const note=review?.turn===i+1?review:null;
-   const heading=t.number?'Turn '+t.number+(t.link?' · Review link issued':''):'New call';
-   const usage=t.number?'<small class="turn-usage">Cost '+amount(t.cost)+' · Latency '+secs(t.seconds)+'</small>':'';
-   return '<div class="turn '+(flags.length||note?'fail':'')+'"><div class="row"><span class="label">'+heading+'</span>'+usage+'</div>'+
-   (t.q?'<p class="customer">Customer: '+esc(t.q)+'</p><div class="reply"><div class="label">CCI</div><p class="speech">'+esc(t.a)+'</p></div>':'')+(note?'<div class="note"><b>Failed check · '+esc(note.kind)+'</b></div>':'')+notes(flags)+
-   (t.calls.length?'<details><summary>'+t.calls.length+' model calls</summary><p>'+esc(t.calls.join(' → '))+'</p>'+
-   Object.entries(t.check).map(([k,a])=>'<p>'+esc(k)+' · '+esc(JSON.stringify(a))+'</p>').join('')+
-   t.decisions.map(a=>'<p>'+esc(a.kind)+' · '+esc(JSON.stringify(a.votes))+'</p>').join('')+'</details>':'')+'</div>';
+ const head='<article class="thread card"><div><div class="row"><h2>Conversation</h2>'+pill(r)+'</div><div class="sub">'+counts+'</div>'+measures(r,false)+'</div>';
+ const notes=ws=>ws.map(w=>'<div class="note"><b>'+(w.turn?'Missed check':'Final check')+'</b> · '+esc(w.note)+'</div>').join('');
+ const topics=r.dialogue.map(t=>{
+   const flags=r.why.filter(w=>w.turn===t.number);
+   const heading='Turn '+t.number+(t.link?' · Review link issued':'');
+   const usage='<small class="turn-usage">Cost '+amount(t.cost)+' · Latency '+secs(t.seconds)+'</small>';
+   return '<div id="turn-'+t.number+'" class="turn '+(flags.length?'fail':'')+'"><div class="row"><span class="label">'+heading+'</span>'+usage+'</div>'+
+   '<p class="customer">Customer: '+esc(t.q)+'</p><div class="reply"><div class="label">CCI</div><p class="speech">'+esc(t.a)+'</p></div>'+
+   (t.products.length?'<details><summary>Products shown ('+t.products.length+')</summary>'+t.products.map(p=>'<p>'+esc(p)+'</p>').join('')+'</details>':'')+
+   notes(flags)+callDetails(t)+'</div>';
  }).join('');
  const end=r.why.filter(w=>!w.turn);
- return head+topics+(end.length?'<div class="turn fail"><b>Overall checks</b>'+notes(end)+'</div>':'')+'</article>';
+ return head+topics+(end.length?'<div class="turn fail" id="final">'+notes(end)+'</div>':'')+'</article>';
 }
 function render(){
- const [view,id]=location.hash.slice(1).split('/');
+ const [path,params]=location.hash.slice(1).split('?');
+ const [view,id]=path.split('/');
+ if(view==='cases'&&params)parseFilters(params);
  document.title='CCI · Benchmark dashboard';
- if(view==='live'){showLive(id);return}
  const r=view==='case'&&R.find(c=>c.key===id);
- if(!r){if(view==='overview')Object.assign(filter,defaults);home();if(view==='cases')$('list').scrollIntoView();else scrollTo(0,0);return}
+ if(!r){
+   if(view==='overview')Object.assign(filter,defaults);
+   home();
+   if(view==='cases')$('list').scrollIntoView();else scrollTo(0,0);
+   if(view==='case')$('page').insertAdjacentHTML('afterbegin','<p class="note">This conversation is no longer in the benchmark. Search the current results below.</p>');
+   return;
+ }
  document.title=r.id+' · CCI benchmark';
- const i=list.indexOf(r);
- const link=(r,s)=>r?'<a href="#case/'+r.key+'" class="button">'+s+'</a>':'';
- $('page').innerHTML='<div class="row"><a href="#cases">← Conversations</a><div class="tools">'+(i<0?'':link(list[i-1],'Previous')+link(list[i+1],'Next'))+'</div></div>'+
- '<div class="casehead"><p class="kicker">'+esc(r.conversationType)+'</p><h1>'+esc(r.id)+' · '+esc(shop(r))+'</h1>'+
- (r.review?'<div class="note"><b>Why this failed · Turn '+turnNumber(r.result,r.review.turn)+'</b><br>'+esc(r.review.note)+(r.result.final?' The final check passed.':'')+'</div>':'')+
- (r.stock?'<details><summary>Live catalog at the start of the test</summary><p>'+esc(r.stock)+'</p></details>':'')+'</div>'+thread(r.result,r.review);
+ if(!list.includes(r))list=[...R].sort((a,b)=>mix(a.key)-mix(b.key));
+ const i=list.indexOf(r),v=r.result;
+ filter.page=Math.floor(i/pageSize)+1;
+ const link=(item,s)=>item?'<a href="#case/'+item.key+'" class="button">'+s+'</a>':'';
+ const misses=[...new Set(v.why.map(w=>w.turn))].map(k=>'<button data-to="'+(k?'turn-'+k:'final')+'">'+(k?'Turn '+k:'Final check')+' ↓</button>').join('');
+ $('page').innerHTML='<div class="row"><a href="'+esc(listHref())+'">← Conversations</a><div class="tools">'+link(list[i-1],'Previous')+link(list[i+1],'Next')+'</div></div>'+
+ '<div class="casehead"><p class="kicker">'+esc(r.conversationType)+' · '+esc(r.scope)+'</p><h1>'+esc(r.id)+' · '+esc(r.business)+'</h1>'+
+ (r.goals.length?'<p><b>Expected result</b> · '+esc(r.goals.join(' · '))+'</p>':'')+
+ (misses?'<div class="notice"><b>Missed checks</b>'+misses+'</div>':'')+'</div>'+thread(v);
+ document.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>$(b.dataset.to).scrollIntoView({block:'center'}));
  scrollTo(0,0);
 }
-
-// Use a stable mixed order when browsing cases, including after a round trip to a transcript.
 function mix(key){
  let value=0;
  for(const ch of key) value=Math.imul(value ^ ch.charCodeAt(0), 0x9e3779b1);
  return value>>>0;
 }
-const groupNames={branches:'MTR branches',variants:'Requested changes',switches:'Topic changes',chains:'Follow-up questions',additional:'Combined requests',conversation:'Menu conversation',inquiries:'Individual questions'};
-const liveRows=Object.entries(L.groups).flatMap(([key,group])=>group.results.map((v,i)=>({
- ...v,group:groupNames[key]?key:'inquiries',ref:key+'-'+(i+1),prompt:v.question||v.customer,
-})));
-const liveFilter={group:'',shop:'',q:''};
-function liveItem(t){
- const detail=t.want?'<details><summary>What was checked</summary><p>Expected '+t.want.map(s=>'“'+esc(s)+'”').join(', ')+'.</p>'+
-   (t.avoid.length?'<p>Excluded '+t.avoid.map(s=>'“'+esc(s)+'”').join(', ')+'.</p>':'')+
-   '<p>Expected no review link. '+(t.hasLink?'CCI issued one.':'No link issued.')+'</p></details>':'';
- const stats=Number.isFinite(t.costInPaise)?amount(t.costInPaise)+' · '+secs(t.seconds)+' · '+t.calls+' calls':'';
- return '<article class="card turn" id="'+t.ref+'"><div class="row"><a class="label" href="#live/'+t.ref+'">'+esc(shop(t))+' · '+groupNames[t.group]+(t.conversation?' · Chat '+t.conversation:'')+' ↗</a>'+
- '<div class="legend"><small>'+stats+'</small><span class="pill '+(t.ok?'':'bad')+'">'+(t.ok?'Passed':'Failed check')+'</span></div></div>'+
- '<p class="customer">Customer: '+esc(t.prompt)+'</p><div class="reply"><div class="label">CCI</div><p class="speech">'+esc(t.answer)+'</p></div>'+detail+'</article>';
-}
-function showLive(ref){
- const anchor=liveRows.find(t=>t.ref===ref);
- if(anchor)Object.assign(liveFilter,{group:'',shop:'',q:''});
- const shops=Object.fromEntries([...new Set(liveRows.map(t=>t.shop))].sort().map(key=>[key,names[key]||key]));
- document.title='CCI · Live checks';
- $('page').innerHTML='<div class="row"><a href="#overview">← Overview</a><a href="live-checks.json" download>Live checks JSON ↓</a></div>'+
- '<div class="casehead"><p class="kicker">Cloud Run</p><h1>Live checks</h1><p class="sub">'+L.totals.passed+' of '+L.totals.tested+' replies passed. A conversation can include several checks. The MTR branch tests are included here.</p></div>'+
- '<div class="tools"><input id="live-q" aria-label="Search live checks" placeholder="Search a question or reply" value="'+esc(liveFilter.q)+'"><select id="live-shop" aria-label="Business">'+options({"":"All businesses",...shops},liveFilter.shop)+'</select>'+
- '<select id="live-group" aria-label="Test group">'+options({"":"All live checks",...groupNames},liveFilter.group)+'</select><button id="reset">Reset</button></div>'+
- '<div class="row"><small id="live-count" aria-live="polite"></small><a href="../topics/#branches">Compare MTR menus ↗</a></div><div id="live-list"></div>';
- function display(){
-  const selected=liveRows.filter(t=>(!liveFilter.group||t.group===liveFilter.group)&&(!liveFilter.shop||t.shop===liveFilter.shop)&&
-  [shop(t),t.prompt,t.answer].join(' ').toLowerCase().includes(liveFilter.q.toLowerCase().trim()));
-  $('live-count').textContent=selected.length+' replies · '+selected.filter(t=>!t.ok).length+' failed a check';
-  $('live-list').innerHTML=selected.map(liveItem).join('')||'<div class="empty">No matching replies.</div>';
- }
- for(const k of Object.keys(liveFilter))$('live-'+k).oninput=e=>{liveFilter[k]=e.target.value;display()};
- $('reset').onclick=()=>{for(const k of Object.keys(liveFilter))liveFilter[k]=$('live-'+k).value='';display()};
- display();
- if(anchor)$(anchor.ref).scrollIntoView();else scrollTo(0,0);
-}
-
+document.querySelector('nav a[href="#cases"]').addEventListener('click',e=>{
+ if(location.hash==='#cases'&&$('list')){e.preventDefault();$('list').scrollIntoView();}
+});
 window.addEventListener('hashchange',render);
 render();
 }
-start().catch(error=>{
- console.error(error);
- document.getElementById('page').innerHTML='<h1>Couldn’t load the results</h1><p><a href="./">Try again</a> or download the <a href="results.json">benchmark results</a> and <a href="live-checks.json">live checks</a>.</p>';
+start().catch(e=>{
+ document.getElementById('page').innerHTML='<p class="note">The benchmark could not be loaded. <a href="">Reload this page</a></p>';
+ console.error(e);
 });
