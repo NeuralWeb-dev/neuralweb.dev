@@ -5,7 +5,7 @@ async function read(file){
   return response.json();
 }
 async function start(){
-const D=await read('results.json?v=3206a3687afc');
+const D=await read('results.json?v=9abc50b22b28');
 const $=id=>document.getElementById(id),S=D.summary,R=D.rows;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=(n,d)=>(100*n/d).toFixed(2).replace(/0$/,'')+'%';
@@ -68,7 +68,7 @@ function table(sync=true){
  '<tr><th class="num start">Cost</th><th class="num">Latency</th><th class="num start">Cost</th><th class="num">Latency</th></tr></thead><tbody>'+
  rows.map(r=>{
    const v=r.result,w=v.why[0];
-   const reason=r.review?'<small class="reason"><b>Turn '+r.review.turn+'</b> · '+esc(r.review.title)+'</small>':v.audited?'<small class="verifiedText">Selection and provider draft unchanged</small>':w?'<small class="reason"><b>'+(w.turn?'Turn '+w.turn:'Final check')+'</b> · '+esc(w.note)+'</small>':'';
+   const reason=r.review?'<small class="reason"><b>Turn '+r.review.turn+'</b> · '+esc(r.review.title)+'</small>':v.audited?'<small class="verifiedText">'+(v.calendar?'Grading date changed at midnight':'Selection and provider draft unchanged')+'</small>':w?'<small class="reason"><b>'+(w.turn?'Turn '+w.turn:'Final check')+'</b> · '+esc(w.note)+'</small>':'';
    const goals=r.goals.length?'<small>'+esc(r.goals.join(' · '))+'</small>':'';
    return '<tr><td><a href="#case/'+r.key+'">'+esc(r.id)+'</a><small>'+esc(r.business)+' · '+esc(r.conversationType)+'</small></td><td>'+esc(v.dialogue[0].q)+goals+reason+'</td>'+
     '<td data-label="Result">'+pill(v)+'</td><td class="num" data-label="Turns">'+v.turns+'</td>'+
@@ -142,6 +142,8 @@ function reportPage(params){
  if(focus)focus.scrollIntoView({block:'start'});else scrollTo(0,0);
 }
 function diagnostic(r){
+ const dates=r.result.calendar;
+ if(dates)return '<div class="note verified"><b>Passed after date review.</b> The conversation began on '+esc(dates.first_message_date)+' in Bengaluru. The grader used '+esc(dates.graded_date)+' after midnight. The conversation, selections and review links matched the previous passing run. A separate replay also passed. The original checks appear below.</div>';
  if(r.result.audited)return '<div class="note verified"><b>Passed after audit.</b> The automated check detected a change in how CCI tracked a pending edit. The customer’s selections and the draft sent to the business stayed identical, and the final result passed.</div>';
  if(!r.review)return '';
  const p=r.review;
@@ -154,19 +156,21 @@ function home(){
  const finalMisses=failed.filter(r=>!r.result.final).length;
  const earlierOnly=failed.length-finalMisses;
  const select=(key,label,groups)=>'<select id="'+key+'" aria-label="'+label+'">'+options({'':label,...Object.fromEntries(groups.map(g=>[g.label,g.label]))},filter[key])+'</select>';
- $('page').innerHTML='<div class="kicker">CCI · 31 December 2026</div><h1>Conversation benchmark</h1>'+
+ $('page').innerHTML='<div class="kicker">CCI · '+new Date(D.date+'T00:00:00Z').toLocaleDateString('en-GB',{dateStyle:'long',timeZone:'UTC'})+'</div><h1>Conversation benchmark</h1>'+
  '<p class="sub">CCI processed '+n(S.turns)+' customer messages across '+n(D.byBusiness.length)+' businesses. Costs are in Indian paise (p). Latency includes all model calls during each turn.</p>'+
  '<div class="stats">'+metric('Overall after audit',pct(S.passed,S.n),n(S.passed)+' of '+n(S.n)+' passed','hero')+
  '<button id="show-simple" class="metric" aria-label="Show all simple conversations"><span class="label">Simple cases ↘</span><strong>'+pct(simple.passed,simple.n)+'</strong><small>'+n(simple.passed)+' of '+n(simple.n)+' passed</small></button>'+
  '<button id="show-errors" class="metric bad" aria-label="Show missed conversations"><span class="label">Missed ↘</span><strong>'+n(failed.length)+'</strong><small>'+n(finalMisses)+' final checks<br>'+n(earlierOnly)+' earlier steps only</small></button>'+
  measures(S)+'</div>'+
- '<div class="auditline"><span>Strict score <b>'+pct(S.strictPassed,S.n)+'</b> ('+n(S.strictPassed)+' passed). <a href="#cases?tab=audited">'+S.auditPassed+' more passed audit</a> because only internal tracking changed.</span>'+
+ '<div class="auditline"><span>Strict score <b>'+pct(S.strictPassed,S.n)+'</b> ('+n(S.strictPassed)+' passed). <a href="#cases?tab=audited">'+S.auditPassed+' more passed audit</a> · '+S.trackingPassed+' tracking checks'+(S.calendarPassed?' and '+S.calendarPassed+' date checks':'')+'.</span>'+
  '<a class="reviewsLink" href="#postmortems">Read all '+S.failed+' postmortems →</a></div>'+
  accuracyCharts(D.byBusiness,D.byConversationType)+
  '<div class="routing"><div><span class="label">Models used</span><small>'+n(S.calls)+' calls across all conversations</small></div>'+
  D.models.map(m=>'<button data-model="'+m.name+'"><b>'+m.name+' ↘</b><small>'+n(m.chats)+' conversations · '+n(m.calls)+' calls</small></button>').join('')+'</div>'+
  '<details class="card method"><summary>How to read these results</summary>'+
- '<p>Scores, charts and conversation filters include the audit. The strict score requires every automated check to pass. The audit accepted only cases where the added record tracked an unfinished edit, the actual selections and business drafts stayed identical, and the final check passed. The original checks remain visible in the transcript and JSON.</p>'+
+ '<p>Scores, charts and conversation filters include the audit. The strict score requires every automated check to pass. A tracking check counts as a pass when the selections and business drafts stayed identical, only internal tracking changed and the final check passed. The original checks remain visible in the transcript and JSON.</p>'+
+ (S.calendarPassed?'<p>In '+S.calendarPassed+' more cases the grader changed dates at midnight in Bengaluru. The conversation, selections and review links matched an earlier passing run. Each also passed a separate replay. The dashboard uses the original conversations and costs and excludes the diagnostic replay.</p>':'')+
+ (S.unpriced?'<p>Costs exclude calls without a reported price ('+n(S.unpriced)+' of '+n(S.calls)+').</p>':'')+
  '<p>These are scripted regression tests used during development. Some scripts share a starting point and then take different paths. Accuracy here measures performance on these scripts. A new, independently written test set would be needed to estimate performance on unfamiliar requests.</p>'+
  '<p>The final check compares CCI’s outcome and any required answers with the expected result. Some tests also check individual steps, such as whether a side question changed the order. A correct final result can still fail an earlier check. Each conversation counts once, including those that needed a follow-up. A follow-up means the test supplied an extra customer reply.</p>'+
  '<p>The postmortems describe the most likely cause in each case. A marked model call is evidence for that diagnosis and can be a correct decision that CCI mishandled. Checks can depend on wording or on what was available in the catalog. A failed check warrants a look at the transcript. Where the test identifies a specific step, the transcript marks that turn. Otherwise the discrepancy appears under the final check.</p>'+
@@ -197,18 +201,18 @@ function callDetails(t){
  const types=[...new Set(t.calls.map(c=>c[0]))];
  return '<details class="calls"><summary>'+t.calls.length+' model '+(t.calls.length===1?'call':'calls')+' · '+types.join(' / ')+'</summary>'+
  (t.checks.length?'<p>Jev second opinion · '+t.checks.join(' · ')+'</p>':'')+
- t.calls.map(([model,task,cost,ms],i)=>'<div class="callrow '+(t.reviewCalls?.includes(i+1)?'evidence':'')+'"><b>'+esc(model)+'</b><span>'+esc(task)+(t.reviewCalls?.includes(i+1)?' · <em>Postmortem</em>':'')+'</span><span>'+cost.toFixed(4)+' p</span><span>'+n(ms)+' ms</span></div>').join('')+'</details>';
+ t.calls.map(([model,task,cost,ms],i)=>'<div class="callrow '+(t.reviewCalls?.includes(i+1)?'evidence':'')+'"><b>'+esc(model)+'</b><span>'+esc(task)+(t.reviewCalls?.includes(i+1)?' · <em>Postmortem</em>':'')+'</span><span>'+(cost==null?'Unpriced':cost.toFixed(4)+' p')+'</span><span>'+n(ms)+' ms</span></div>').join('')+'</details>';
 }
 function thread(r,p){
  const counts=r.turns+(r.turns===1?' turn':' turns')+' · '+n(r.calls)+' model calls';
  const head='<article class="thread card"><div><div class="row"><h2>Conversation</h2>'+pill(r)+'</div><div class="sub">'+counts+'</div>'+measures(r,false)+'</div>';
- const notes=ws=>ws.map(w=>'<div class="note"><b>'+(w.turn?'Missed check':'Final check')+'</b> · '+esc(w.note)+'</div>').join('');
+ const notes=ws=>ws.map(w=>'<div class="note'+(r.calendar?' verified':'')+'"><b>'+(r.calendar?'Original date check':w.turn?'Missed check':'Final check')+'</b> · '+esc(w.note)+'</div>').join('');
  const topics=r.dialogue.map(t=>{
    const flags=r.why.filter(w=>w.turn===t.number);
    const focal=p?.turn===t.number;
    const heading='Turn '+t.number+(t.link?' · Review link issued':'');
    const usage='<small class="turn-usage">Cost '+amount(t.cost)+' · Latency '+secs(t.seconds)+'</small>';
-   return '<div id="turn-'+t.number+'" class="turn '+(t.audited?'extra':flags.length||focal?'fail':'')+'"><div class="row"><span class="label">'+heading+'</span>'+usage+'</div>'+
+   return '<div id="turn-'+t.number+'" class="turn '+(t.audited||r.calendar&&flags.length?'extra':flags.length||focal?'fail':'')+'"><div class="row"><span class="label">'+heading+'</span>'+usage+'</div>'+
    '<p class="customer">Customer: '+esc(t.q)+'</p><div class="reply"><div class="label">CCI</div><p class="speech">'+esc(t.a)+'</p></div>'+
    (t.products.length?'<details><summary>Products shown ('+t.products.length+')</summary>'+t.products.map(p=>'<p>'+esc(p)+'</p>').join('')+'</details>':'')+
    (focal?'<div class="note"><b>Postmortem</b> · '+esc(p.title)+'</div>':'')+
@@ -216,7 +220,7 @@ function thread(r,p){
    (t.states.length?'<div class="states">Conversation states · '+esc(t.states.join(' → '))+'</div>':'')+callDetails(t)+'</div>';
  }).join('');
  const end=r.why.filter(w=>!w.turn);
- return head+topics+(end.length?'<div class="turn fail" id="final">'+notes(end)+'</div>':'')+'</article>';
+ return head+topics+(end.length?'<div class="turn '+(r.calendar?'extra':'fail')+'" id="final">'+notes(end)+'</div>':'')+'</article>';
 }
 function navState(view){
  document.querySelectorAll('.navlinks a[href^="#"]').forEach(a=>{
